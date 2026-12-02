@@ -25,7 +25,8 @@
   --paper: #fbfbfa;
   --table: #e7e9ec;
   --line: #d9dde2;
-  --cobalt: #2c45d9;
+  --cobalt: #1f55c9;
+  --marker: #ffc83d;
 }
 
 * {
@@ -54,11 +55,20 @@ body {
 ::-webkit-scrollbar-thumb { background: #c5cad1; border-radius: 9999px; }
 ::-webkit-scrollbar-thumb:hover { background: #9aa1ab; }
 
-/* Mesa de desenho: fundo com pontos de grade atrás da folha */
-#canvasWrapper {
-  background-color: var(--table);
-  background-image: radial-gradient(circle, rgba(28, 32, 36, 0.13) 1px, transparent 1.2px);
-  background-size: 20px 20px;
+/* Cianotipia: papel azul de planta com quadriculado branco (linha fina a cada 20 px, forte a cada 100 px) */
+#canvasWrapper,
+.header-blueprint {
+  background-color: #143a7b;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.10) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.10) 1px, transparent 1px),
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+}
+.header-blueprint {
+  background-color: #0e2a5c;
+  background-position: -1px -1px;
 }
 
 #planCanvas {
@@ -73,7 +83,8 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--cobalt);
+  outline: 2px solid var(--marker);
+  box-shadow: 0 0 0 4px rgba(14, 42, 92, 0.6);
   outline-offset: 2px;
 }
 

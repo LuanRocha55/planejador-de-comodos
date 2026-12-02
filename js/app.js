@@ -28,13 +28,13 @@ const DEFAULT_ROOMS = [
       { id: 'w2', wall: 'bottom', pos: 1.4, width: 1.2 }
     ],
     items: [
-      { id: 'item_1', name: 'Guarda-Roupa', w: 2.0, h: 0.6, x: 0.2, y: 0.1, rotation: 0, color: '#10b981' },
-      { id: 'item_2', name: 'Cama Solteiro', w: 0.9, h: 2.0, x: 0.2, y: 0.9, rotation: 0, color: '#3b82f6' },
-      { id: 'item_3', name: 'Mesa Estudo', w: 1.5, h: 0.6, x: 1.6, y: 2.3, rotation: 0, color: '#f59e0b' },
-      { id: 'item_4', name: 'Cômoda / Ventilador', w: 0.7, h: 0.45, x: 2.3, y: 0.1, rotation: 0, color: '#8b5cf6' },
-      { id: 'item_5', name: 'Cadeira Escritório', w: 0.6, h: 0.6, x: 2.2, y: 1.6, rotation: 0, color: '#ec4899' },
-      { id: 'item_6', name: 'Cadeira Extra', w: 0.55, h: 0.55, x: 3.2, y: 2.3, rotation: 0, color: '#06b6d4' },
-      { id: 'item_7', name: 'Banco de Academia', w: 1.25, h: 0.45, x: 1.4, y: 1.0, rotation: 0, color: '#ef4444' }
+      { id: 'item_1', name: 'Guarda-Roupa', w: 2.0, h: 0.6, x: 0.2, y: 0.1, rotation: 0, color: '#5f9f78' },
+      { id: 'item_2', name: 'Cama Solteiro', w: 0.9, h: 2.0, x: 0.2, y: 0.9, rotation: 0, color: '#4f8fe6' },
+      { id: 'item_3', name: 'Mesa Estudo', w: 1.5, h: 0.6, x: 1.6, y: 2.3, rotation: 0, color: '#d39a3a' },
+      { id: 'item_4', name: 'Cômoda / Ventilador', w: 0.7, h: 0.45, x: 2.3, y: 0.1, rotation: 0, color: '#9a7fe0' },
+      { id: 'item_5', name: 'Cadeira Escritório', w: 0.6, h: 0.6, x: 2.2, y: 1.6, rotation: 0, color: '#de6c9b' },
+      { id: 'item_6', name: 'Cadeira Extra', w: 0.55, h: 0.55, x: 3.2, y: 2.3, rotation: 0, color: '#2fa3a0' },
+      { id: 'item_7', name: 'Banco de Academia', w: 1.25, h: 0.45, x: 1.4, y: 1.0, rotation: 0, color: '#e5705a' }
     ]
   },
   {
@@ -47,10 +47,10 @@ const DEFAULT_ROOMS = [
       { id: 'w_casal_1', wall: 'top', pos: 1.5, width: 1.6 }
     ],
     items: [
-      { id: 'it_c1', name: 'Cama Queen', w: 1.6, h: 2.0, x: 1.45, y: 0.2, rotation: 0, color: '#2563eb' },
-      { id: 'it_c2', name: 'Criado Esquerdo', w: 0.45, h: 0.45, x: 0.9, y: 0.2, rotation: 0, color: '#f59e0b' },
-      { id: 'it_c3', name: 'Criado Direito', w: 0.45, h: 0.45, x: 3.15, y: 0.2, rotation: 0, color: '#f59e0b' },
-      { id: 'it_c4', name: 'Guarda-Roupa Master', w: 2.6, h: 0.65, x: 0.2, y: 2.7, rotation: 0, color: '#10b981' }
+      { id: 'it_c1', name: 'Cama Queen', w: 1.6, h: 2.0, x: 1.45, y: 0.2, rotation: 0, color: '#3f7ad9' },
+      { id: 'it_c2', name: 'Criado Esquerdo', w: 0.45, h: 0.45, x: 0.9, y: 0.2, rotation: 0, color: '#d39a3a' },
+      { id: 'it_c3', name: 'Criado Direito', w: 0.45, h: 0.45, x: 3.15, y: 0.2, rotation: 0, color: '#d39a3a' },
+      { id: 'it_c4', name: 'Guarda-Roupa Master', w: 2.6, h: 0.65, x: 0.2, y: 2.7, rotation: 0, color: '#5f9f78' }
     ]
   },
   {
@@ -63,9 +63,9 @@ const DEFAULT_ROOMS = [
       { id: 'w_sala_1', wall: 'right', pos: 1.2, width: 1.8 }
     ],
     items: [
-      { id: 'it_s1', name: 'Sofá Retrátil', w: 2.4, h: 1.0, x: 1.3, y: 2.8, rotation: 0, color: '#475569' },
-      { id: 'it_s2', name: 'Rack & TV', w: 2.0, h: 0.4, x: 1.5, y: 0.2, rotation: 0, color: '#0f172a' },
-      { id: 'it_s3', name: 'Mesa de Centro', w: 0.9, h: 0.5, x: 2.05, y: 1.8, rotation: 0, color: '#d97706' }
+      { id: 'it_s1', name: 'Sofá Retrátil', w: 2.4, h: 1.0, x: 1.3, y: 2.8, rotation: 0, color: '#5b6573' },
+      { id: 'it_s2', name: 'Rack & TV', w: 2.0, h: 0.4, x: 1.5, y: 0.2, rotation: 0, color: '#3a414b' },
+      { id: 'it_s3', name: 'Mesa de Centro', w: 0.9, h: 0.5, x: 2.05, y: 1.8, rotation: 0, color: '#c4813f' }
     ]
   }
 ];
@@ -418,7 +418,7 @@ function drawRoom() {
   ctx.fillRect(spOrigin.x, spOrigin.y, roomWpx, roomHpx);
 
   // 2. Blueprint Architectural Grid (0.5m interval)
-  ctx.strokeStyle = '#eceef1';
+  ctx.strokeStyle = '#e6edf8';
   ctx.lineWidth = 1;
   ctx.beginPath();
   for (let x = 0.5; x < room.width; x += 0.5) {
@@ -436,7 +436,7 @@ function drawRoom() {
   ctx.stroke();
 
   // 3. Thick Room Walls
-  ctx.strokeStyle = '#2b3036';
+  ctx.strokeStyle = '#0b1f45';
   ctx.lineWidth = WALL_THICKNESS * scale;
   ctx.lineJoin = 'miter';
   ctx.strokeRect(spOrigin.x, spOrigin.y, roomWpx, roomHpx);
@@ -488,7 +488,7 @@ function drawRoom() {
 
     // Cutout in thick wall
     ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = (WALL_THICKNESS * scale) + 4;
+    ctx.lineWidth = (WALL_THICKNESS * scale) + 1;
     ctx.beginPath();
     ctx.moveTo(spCutStart.x, spCutStart.y);
     ctx.lineTo(spCutEnd.x, spCutEnd.y);
@@ -497,7 +497,7 @@ function drawRoom() {
     ctx.save();
 
     // Swing Area
-    ctx.fillStyle = isDoorSelected ? 'rgba(44, 69, 217, 0.12)' : 'rgba(44, 69, 217, 0.05)';
+    ctx.fillStyle = isDoorSelected ? 'rgba(31, 85, 201, 0.12)' : 'rgba(31, 85, 201, 0.05)';
     ctx.beginPath();
     ctx.moveTo(spHinge.x, spHinge.y);
     ctx.arc(spHinge.x, spHinge.y, rPx, startAngle, endAngle, (d.wall === 'right' || d.wall === 'bottom'));
@@ -505,7 +505,7 @@ function drawRoom() {
     ctx.fill();
 
     // Swing dashed arc
-    ctx.strokeStyle = isDoorSelected ? '#2c45d9' : '#6b86f0';
+    ctx.strokeStyle = isDoorSelected ? '#1f55c9' : '#5f8bee';
     ctx.lineWidth = isDoorSelected ? 2.5 : 1.5;
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
@@ -514,7 +514,7 @@ function drawRoom() {
     ctx.setLineDash([]);
 
     // Door leaf
-    ctx.strokeStyle = isDoorSelected ? '#2c45d9' : '#2437b8';
+    ctx.strokeStyle = isDoorSelected ? '#1f55c9' : '#1b4c9e';
     ctx.lineWidth = isDoorSelected ? 4 : 3;
     ctx.beginPath();
     ctx.moveTo(spHinge.x, spHinge.y);
@@ -524,7 +524,7 @@ function drawRoom() {
     // Drag handle node when door is selected
     if (isDoorSelected) {
       const spMid = worldToScreen((cutStartX + cutEndX) / 2, (cutStartY + cutEndY) / 2);
-      ctx.fillStyle = '#2c45d9';
+      ctx.fillStyle = '#1f55c9';
       ctx.beginPath();
       ctx.arc(spMid.x, spMid.y, 7, 0, Math.PI * 2);
       ctx.fill();
@@ -555,14 +555,14 @@ function drawRoom() {
 
       // Wall cutout
       ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = (WALL_THICKNESS * scale) + 4;
+      ctx.lineWidth = (WALL_THICKNESS * scale) + 1;
       ctx.beginPath();
       ctx.moveTo(sp1.x, sp1.y);
       ctx.lineTo(sp2.x, sp2.y);
       ctx.stroke();
 
       // Glazing frame line
-      ctx.strokeStyle = isWinSelected ? '#2c45d9' : '#0284c7';
+      ctx.strokeStyle = isWinSelected ? '#1f55c9' : '#0284c7';
       ctx.lineWidth = isWinSelected ? 4 : 3;
       ctx.beginPath();
       ctx.moveTo(sp1.x, sp1.y);
@@ -599,26 +599,26 @@ function drawFurniture(item) {
   ctx.save();
 
   // Shadow
-  ctx.shadowColor = isSelected ? 'rgba(44, 69, 217, 0.28)' : 'rgba(0, 0, 0, 0.08)';
+  ctx.shadowColor = isSelected ? 'rgba(31, 85, 201, 0.28)' : 'rgba(0, 0, 0, 0.08)';
   ctx.shadowBlur = isSelected ? 12 : 6;
   ctx.shadowOffsetY = isSelected ? 4 : 2;
 
   // Main Fill Body
-  ctx.fillStyle = item.collision ? '#fee2e2' : (item.color || '#3b82f6') + '22';
+  ctx.fillStyle = item.collision ? '#fee2e2' : (item.color || '#4f8fe6') + '38';
   ctx.fillRect(spCorner.x, spCorner.y, wPx, hPx);
 
   // Stroke Outline
   ctx.shadowColor = 'transparent';
-  ctx.strokeStyle = item.collision ? '#ef4444' : (isSelected ? '#2c45d9' : (item.color || '#3b82f6'));
+  ctx.strokeStyle = item.collision ? '#ef4444' : (isSelected ? '#1f55c9' : (item.color || '#3b82f6'));
   ctx.lineWidth = isSelected ? 3 : (isHover ? 3 : 2);
   ctx.strokeRect(spCorner.x, spCorner.y, wPx, hPx);
   if (isHover) {
-    ctx.fillStyle = 'rgba(44, 69, 217, 0.06)';
+    ctx.fillStyle = 'rgba(31, 85, 201, 0.06)';
     ctx.fillRect(spCorner.x, spCorner.y, wPx, hPx);
   }
   if (isSelected) {
     // Contorno externo tracejado deixa claro o que está selecionado
-    ctx.strokeStyle = 'rgba(44, 69, 217, 0.5)';
+    ctx.strokeStyle = 'rgba(31, 85, 201, 0.5)';
     ctx.lineWidth = 1.5;
     ctx.setLineDash([5, 4]);
     ctx.strokeRect(spCorner.x - 5, spCorner.y - 5, wPx + 10, hPx + 10);
@@ -633,12 +633,12 @@ function drawFurniture(item) {
   }
 
   // Orientation Marker (Directional Notch / Backrest indicator)
-  ctx.fillStyle = isSelected ? '#2c45d9' : (item.color || '#3b82f6');
+  ctx.fillStyle = isSelected ? '#1f55c9' : (item.color || '#3b82f6');
   const notchH = Math.min(6, hPx * 0.15);
   ctx.fillRect(spCorner.x, spCorner.y, wPx, notchH);
 
   // Furniture Name & Dimensions (always horizontal and legible)
-  ctx.fillStyle = isSelected ? '#171c45' : '#1e293b';
+  ctx.fillStyle = isSelected ? '#091b3d' : '#1e293b';
   ctx.font = '600 11px "IBM Plex Sans", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -660,7 +660,7 @@ function drawFurniture(item) {
     const resizeHandleX = spCorner.x + wPx;
     const resizeHandleY = spCorner.y + hPx;
 
-    ctx.fillStyle = '#2c45d9';
+    ctx.fillStyle = '#1f55c9';
     ctx.beginPath();
     ctx.arc(resizeHandleX, resizeHandleY, 8, 0, Math.PI * 2);
     ctx.fill();
@@ -683,7 +683,7 @@ function fmtMeters(v) {
 }
 
 // Desenha uma cota entre dois pontos do mundo, deslocada `offsetPx` para fora (normal à esquerda do vetor)
-function drawDimension(wx1, wy1, wx2, wy2, offsetPx, label, color = '#5b636e') {
+function drawDimension(wx1, wy1, wx2, wy2, offsetPx, label, color = '#5b636e', chip = 'rgba(255, 255, 255, 0.95)') {
   const a = worldToScreen(wx1, wy1);
   const b = worldToScreen(wx2, wy2);
   const len = Math.hypot(b.x - a.x, b.y - a.y);
@@ -726,7 +726,7 @@ function drawDimension(wx1, wy1, wx2, wy2, offsetPx, label, color = '#5b636e') {
   const tw = ctx.measureText(label).width;
   ctx.translate(mx, my);
   if (Math.abs(uy) > Math.abs(ux)) ctx.rotate(-Math.PI / 2);
-  ctx.fillStyle = 'rgba(251, 251, 250, 0.95)';
+  ctx.fillStyle = chip;
   ctx.fillRect(-tw / 2 - 4, -8, tw + 8, 16);
   ctx.fillStyle = color;
   ctx.textAlign = 'center';
@@ -735,16 +735,19 @@ function drawDimension(wx1, wy1, wx2, wy2, offsetPx, label, color = '#5b636e') {
   ctx.restore();
 }
 
-function drawRoomDimensions(room) {
+// onBlue: na tela a planta fica sobre o papel azul (cota em amarelo); na imagem exportada o fundo é branco
+function drawRoomDimensions(room, onBlue = true) {
   const wallPx = (WALL_THICKNESS / 2) * scale;
+  const color = onBlue ? '#ffd95c' : '#1b4c9e';
+  const chip = onBlue ? '#143a7b' : '#ffffff';
   // Largura em cima (vetor da direita para a esquerda faz a normal apontar para cima) e altura à esquerda
-  drawDimension(room.width, 0, 0, 0, -(wallPx + 22), fmtMeters(room.width), '#3b424b');
-  drawDimension(0, 0, 0, room.height, -(wallPx + 22), fmtMeters(room.height), '#3b424b');
+  drawDimension(room.width, 0, 0, 0, -(wallPx + 22), fmtMeters(room.width), color, chip);
+  drawDimension(0, 0, 0, room.height, -(wallPx + 22), fmtMeters(room.height), color, chip);
 }
 
 function drawSelectionDimensions(item) {
   const b = getItemBounds(item);
-  const c = '#2c45d9';
+  const c = '#1f55c9';
   drawDimension(item.x, item.y, item.x + b.effW, item.y, 20, fmtMeters(b.effW), c);
   drawDimension(item.x + b.effW, item.y, item.x + b.effW, item.y + b.effH, 20, fmtMeters(b.effH), c);
 }
@@ -1903,15 +1906,15 @@ function renderRoomPills() {
     const pill = document.createElement('button');
     pill.className = `text-xs px-3 py-1.5 rounded-md transition flex items-center gap-1.5 shrink-0 active:scale-95 ${
       isActive
-        ? 'bg-white text-slate-900 font-semibold ring-1 ring-slate-300 shadow-sm'
-        : 'text-slate-600 font-medium hover:bg-white/70'
+        ? 'bg-marker-400 text-cobalt-950 font-semibold shadow-sm'
+        : 'text-cobalt-100 font-medium hover:bg-white/10'
     }`;
     pill.setAttribute('aria-pressed', String(isActive));
 
     pill.innerHTML = `
       <span>${SVG_ICONS.room}</span>
       <span>${esc(r.name)}</span>
-      <span class="text-[10px] ${isActive ? 'text-cobalt-600' : 'text-slate-400'} font-mono">${br(r.width, 1)} × ${br(r.height, 1)} m</span>
+      <span class="text-[10px] ${isActive ? 'text-cobalt-900/70' : 'text-cobalt-300'} font-mono">${br(r.width, 1)} × ${br(r.height, 1)} m</span>
     `;
 
     pill.addEventListener('click', () => {
@@ -1964,7 +1967,7 @@ document.getElementById('btnConfirmCreateItem').addEventListener('click', () => 
   const name = document.getElementById('inputNewName').value.trim() || 'Novo Móvel';
   const w = parseFloat(document.getElementById('inputNewW').value) || 1.0;
   const h = parseFloat(document.getElementById('inputNewH').value) || 1.0;
-  const color = document.getElementById('inputNewColor').value || '#8b5cf6';
+  const color = document.getElementById('inputNewColor').value || '#9a7fe0';
 
   const room = getCurrentRoom();
   const newItem = {
@@ -2134,7 +2137,7 @@ function renderPlanImage() {
   ctx = octx;
   drawRoom();
   room.items.forEach(it => drawFurniture(it));
-  drawRoomDimensions(room);
+  drawRoomDimensions(room, false);
   octx.fillStyle = '#8a929c';
   octx.font = '400 13px "IBM Plex Sans", sans-serif';
   octx.textAlign = 'right';
