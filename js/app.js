@@ -109,7 +109,7 @@ let itemStartW = 0;
 let itemStartH = 0;
 
 const canvas = document.getElementById('planCanvas');
-const ctx = canvas.getContext('2d');
+let ctx = canvas.getContext('2d');
 const WALL_THICKNESS = 0.15; // 15cm
 
 // Toast Helper
@@ -123,29 +123,178 @@ function showToast(msg) {
   }, 2500);
 }
 
+const STORAGE_KEY = 'architecture_planner_rooms_v3';
+
+// Histórico para desfazer/refazer (fotos do projeto a cada alteração salva)
+const undoStack = [];
+const redoStack = [];
+let lastSnapshot = null;
+let lastPushAt = 0;
+const HISTORY_LIMIT = 80;
+
 function loadSavedProject() {
-  try {
-    const saved = localStorage.getItem('architecture_planner_rooms_v3');
-    if (saved) {
-      projectRooms = JSON.parse(saved);
+  // 1. Planta compartilhada por link (#p=...) tem prioridade
+  const shared = readProjectFromHash();
+  if (shared) {
+    projectRooms = shared.rooms;
+    if (shared.current) currentRoomId = shared.current;
+    history.replaceState(null, '', location.pathname + location.search);
+    setTimeout(() => showToast('Planta aberta a partir do link compartilhado.'), 400);
+  } else {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) projectRooms = JSON.parse(saved);
+      const savedRoom = localStorage.getItem(STORAGE_KEY + '_current');
+      if (savedRoom) currentRoomId = savedRoom;
+    } catch (e) {
+      console.warn('Erro ao carregar do localStorage', e);
     }
-  } catch (e) {
-    console.warn('Erro ao carregar do localStorage', e);
   }
-  if (!projectRooms || projectRooms.length === 0) {
+  if (!Array.isArray(projectRooms) || projectRooms.length === 0) {
     projectRooms = JSON.parse(JSON.stringify(DEFAULT_ROOMS));
   }
   if (!projectRooms.find(r => r.id === currentRoomId)) {
     currentRoomId = projectRooms[0].id;
   }
+  lastSnapshot = JSON.stringify(projectRooms);
+  if (shared) persist();
 }
 
-function saveProject() {
+function persist() {
   try {
-    localStorage.setItem('architecture_planner_rooms_v3', JSON.stringify(projectRooms));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(projectRooms));
+    localStorage.setItem(STORAGE_KEY + '_current', currentRoomId);
+    markSaved();
   } catch (e) {
     console.warn('Erro ao salvar no localStorage', e);
   }
+}
+
+function saveProject() {
+  const snap = JSON.stringify(projectRooms);
+  const now = Date.now();
+  // Edições seguidas (digitar um nome, por exemplo) viram um único passo de desfazer
+  if (lastSnapshot !== null && snap !== lastSnapshot && now - lastPushAt > 400) {
+    undoStack.push(lastSnapshot);
+    if (undoStack.length > HISTORY_LIMIT) undoStack.shift();
+  }
+  if (snap !== lastSnapshot) { lastPushAt = now; redoStack.length = 0; }
+  lastSnapshot = snap;
+  persist();
+}
+
+function restoreSnapshot(snap) {
+  projectRooms = JSON.parse(snap);
+  lastSnapshot = snap;
+  lastPushAt = 0;
+  if (!projectRooms.find(r => r.id === currentRoomId)) currentRoomId = projectRooms[0].id;
+  const room = getCurrentRoom();
+  if (selectedType === 'furniture' && !room.items.find(i => i.id === selectedId)) { selectedType = null; selectedId = null; }
+  if (selectedType === 'window' && !(room.windows || []).find(w => w.id === selectedId)) { selectedType = null; selectedId = null; }
+  persist();
+  checkCollisions();
+  resizeCanvas();
+  renderRoomPills();
+  updateUI();
+}
+
+function undo() {
+  if (!undoStack.length) { showToast('Nada para desfazer.'); return; }
+  redoStack.push(JSON.stringify(projectRooms));
+  restoreSnapshot(undoStack.pop());
+  showToast('Desfeito.');
+}
+
+function redo() {
+  if (!redoStack.length) { showToast('Nada para refazer.'); return; }
+  undoStack.push(JSON.stringify(projectRooms));
+  restoreSnapshot(redoStack.pop());
+  showToast('Refeito.');
+}
+
+function markSaved() {
+  const el = document.getElementById('saveStatus');
+  if (!el) return;
+  const t = new Date();
+  el.textContent = `Salvo neste navegador às ${t.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+}
+
+// ---------- Compartilhar e arquivos ----------
+function encodeProject(data) {
+  const json = JSON.stringify(data);
+  const bytes = new TextEncoder().encode(json);
+  let bin = '';
+  bytes.forEach(b => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function decodeProject(str) {
+  const b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+  const bin = atob(b64 + '==='.slice((b64.length + 3) % 4));
+  const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+function cleanRooms(rooms) {
+  // Remove estados temporários (colisão) antes de exportar
+  return rooms.map(r => ({ ...r, items: (r.items || []).map(({ collision, ...it }) => it) }));
+}
+
+function validateProject(data) {
+  const rooms = Array.isArray(data) ? data : (data && data.rooms);
+  if (!Array.isArray(rooms) || !rooms.length) throw new Error('Arquivo sem cômodos.');
+  const WALLS = ['top', 'bottom', 'left', 'right'];
+  const num = (v, min, max, def) => { const n = Number(v); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : def; };
+  const text = (v, def) => String(v == null ? def : v).slice(0, 60);
+  const color = (v) => (/^#[0-9a-fA-F]{6}$/.test(v) ? v : '#64748b');
+  const ident = (v, prefix) => (/^[\w-]{1,40}$/.test(v) ? v : prefix + Math.random().toString(36).slice(2, 9));
+  const clean = rooms.slice(0, 30).map(r => {
+    if (!r || !Array.isArray(r.items)) throw new Error('Cômodo inválido no arquivo.');
+    const out = {
+      id: ident(r.id, 'room_'),
+      name: text(r.name, 'Cômodo'),
+      width: num(r.width, 1, 30, 4),
+      height: num(r.height, 1, 30, 3),
+      windows: (Array.isArray(r.windows) ? r.windows : []).slice(0, 20).map(w => ({
+        id: ident(w.id, 'w_'), wall: WALLS.includes(w.wall) ? w.wall : 'top',
+        pos: num(w.pos, 0, 30, 0.5), width: num(w.width, 0.3, 6, 1.2), ...(w.visible === false ? { visible: false } : {})
+      })),
+      items: r.items.slice(0, 200).map(it => ({
+        id: ident(it.id, 'item_'), name: text(it.name, 'Móvel'),
+        w: num(it.w, 0.1, 10, 1), h: num(it.h, 0.1, 10, 1),
+        x: num(it.x, 0, 30, 0), y: num(it.y, 0, 30, 0),
+        rotation: [0, 90, 180, 270].includes(it.rotation) ? it.rotation : 0,
+        color: color(it.color),
+        ...(it.locked ? { locked: true } : {}), ...(it.visible === false ? { visible: false } : {})
+      }))
+    };
+    if (r.door) {
+      out.door = { wall: WALLS.includes(r.door.wall) ? r.door.wall : 'bottom', pos: num(r.door.pos, 0, 30, 0.2), width: num(r.door.width, 0.5, 3, 0.8), ...(r.door.visible === false ? { visible: false } : {}) };
+    }
+    return out;
+  });
+  const current = data && typeof data.current === 'string' && clean.find(r => r.id === data.current) ? data.current : null;
+  return { rooms: clean, current };
+}
+
+function readProjectFromHash() {
+  const m = location.hash.match(/^#p=(.+)$/);
+  if (!m) return null;
+  try {
+    return validateProject(decodeProject(m[1]));
+  } catch (e) {
+    console.warn('Link de planta inválido', e);
+    setTimeout(() => showToast('Não foi possível abrir a planta deste link.'), 400);
+    return null;
+  }
+}
+
+function esc(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function slugify(name) {
+  return name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'planta';
 }
 
 function getCurrentRoom() {
@@ -439,6 +588,7 @@ function drawFurniture(item) {
   if (!layers.furniture || item.visible === false) return;
 
   const isSelected = (selectedType === 'furniture' && selectedId === item.id);
+  const isHover = !isSelected && hoverKey === 'furniture:' + item.id;
   const isRotated = (item.rotation % 180 !== 0);
   const b = getItemBounds(item);
 
@@ -460,8 +610,27 @@ function drawFurniture(item) {
   // Stroke Outline
   ctx.shadowColor = 'transparent';
   ctx.strokeStyle = item.collision ? '#ef4444' : (isSelected ? '#7c3aed' : (item.color || '#3b82f6'));
-  ctx.lineWidth = isSelected ? 3 : 2;
+  ctx.lineWidth = isSelected ? 3 : (isHover ? 3 : 2);
   ctx.strokeRect(spCorner.x, spCorner.y, wPx, hPx);
+  if (isHover) {
+    ctx.fillStyle = 'rgba(124, 58, 237, 0.06)';
+    ctx.fillRect(spCorner.x, spCorner.y, wPx, hPx);
+  }
+  if (isSelected) {
+    // Contorno externo tracejado deixa claro o que está selecionado
+    ctx.strokeStyle = 'rgba(124, 58, 237, 0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 4]);
+    ctx.strokeRect(spCorner.x - 5, spCorner.y - 5, wPx + 10, hPx + 10);
+    ctx.setLineDash([]);
+  }
+  if (item.locked) {
+    ctx.fillStyle = 'rgba(100, 116, 139, 0.9)';
+    ctx.font = '600 10px Inter, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'top';
+    ctx.fillText('travado', spCorner.x + wPx - 4, spCorner.y + 8);
+  }
 
   // Orientation Marker (Directional Notch / Backrest indicator)
   ctx.fillStyle = isSelected ? '#7c3aed' : (item.color || '#3b82f6');
@@ -493,7 +662,7 @@ function drawFurniture(item) {
 
     ctx.fillStyle = '#7c3aed';
     ctx.beginPath();
-    ctx.arc(resizeHandleX, resizeHandleY, 7, 0, Math.PI * 2);
+    ctx.arc(resizeHandleX, resizeHandleY, 8, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 2;
@@ -586,49 +755,122 @@ function hitTestOpenings(worldPos) {
   return null;
 }
 
-function hitTestResizeHandle(worldPos) {
-  if (selectedType !== 'furniture' || !selectedId) return false;
-  const room = getCurrentRoom();
-  const item = room.items.find(it => it.id === selectedId);
-  if (!item || item.locked || item.visible === false) return false;
+// Tolerâncias de clique em pixels de tela (independem do zoom da planta)
+const HANDLE_RADIUS_PX = 12;
+const OPENING_TOLERANCE_PX = 12;
+const DRAG_THRESHOLD_PX = 4;
 
-  const b = getItemBounds(item);
-  const cornerX = item.x + b.effW;
-  const cornerY = item.y + b.effH;
-  const dist = Math.hypot(worldPos.x - cornerX, worldPos.y - cornerY);
-  return dist <= 0.28;
+function pxToWorld(px) { return px / scale; }
+
+function getSelectedItem() {
+  if (selectedType !== 'furniture' || !selectedId) return null;
+  return getCurrentRoom().items.find(it => it.id === selectedId) || null;
 }
 
+function hitTestResizeHandle(worldPos) {
+  const item = getSelectedItem();
+  if (!item || item.locked || item.visible === false || !layers.furniture) return false;
+  const b = getItemBounds(item);
+  const dist = Math.hypot(worldPos.x - (item.x + b.effW), worldPos.y - (item.y + b.effH));
+  return dist <= pxToWorld(HANDLE_RADIUS_PX);
+}
+
+function pointInItem(worldPos, item) {
+  const b = getItemBounds(item);
+  return worldPos.x >= b.x1 && worldPos.x <= b.x2 && worldPos.y >= b.y1 && worldPos.y <= b.y2;
+}
+
+// Móvel sob o cursor. O selecionado tem prioridade (dá para arrastar mesmo sobreposto);
+// depois vale o que está desenhado por cima. Móveis travados também podem ser selecionados.
 function hitTestFurniture(worldPos) {
   if (!layers.furniture) return null;
   const room = getCurrentRoom();
+  const sel = getSelectedItem();
+  if (sel && sel.visible !== false && pointInItem(worldPos, sel)) return sel;
   for (let i = room.items.length - 1; i >= 0; i--) {
     const item = room.items[i];
-    if (item.visible === false || item.locked) continue;
-    const b = getItemBounds(item);
-    if (worldPos.x >= b.x1 && worldPos.x <= b.x2 && worldPos.y >= b.y1 && worldPos.y <= b.y2) {
-      return item;
+    if (item.visible === false) continue;
+    if (pointInItem(worldPos, item)) return item;
+  }
+  return null;
+}
+
+function hitTestOpenings(worldPos, { includeSwing = true } = {}) {
+  if (!layers.openings) return null;
+  const room = getCurrentRoom();
+  const tol = Math.max(pxToWorld(OPENING_TOLERANCE_PX), WALL_THICKNESS / 2 + 0.02);
+
+  const segmentOf = (wall, pos, width) => {
+    if (wall === 'bottom') return [pos, room.height, pos + width, room.height];
+    if (wall === 'top') return [pos, 0, pos + width, 0];
+    if (wall === 'left') return [0, pos, 0, pos + width];
+    return [room.width, pos, room.width, pos + width];
+  };
+  const axisOf = (wall) => (wall === 'top' || wall === 'bottom') ? worldPos.x : worldPos.y;
+
+  if (room.windows) {
+    for (let i = room.windows.length - 1; i >= 0; i--) {
+      const w = room.windows[i];
+      if (w.visible === false) continue;
+      const ww = w.width || 1.2;
+      const wPos = w.pos !== undefined ? w.pos : 0.5;
+      const [x1, y1, x2, y2] = segmentOf(w.wall, wPos, ww);
+      if (distToSegment(worldPos.x, worldPos.y, x1, y1, x2, y2) <= tol) {
+        return { type: 'window', id: w.id, target: w, offset: axisOf(w.wall) - wPos };
+      }
+    }
+  }
+
+  if (room.door && room.door.visible !== false) {
+    const d = room.door;
+    const dw = d.width || 0.8;
+    const dPos = d.pos !== undefined ? d.pos : 0.2;
+    const [x1, y1, x2, y2] = segmentOf(d.wall, dPos, dw);
+    const onCut = distToSegment(worldPos.x, worldPos.y, x1, y1, x2, y2) <= tol;
+    // Área de abertura da folha: só conta dentro do cômodo e quando não há móvel ali
+    const inside = worldPos.x >= 0 && worldPos.y >= 0 && worldPos.x <= room.width && worldPos.y <= room.height;
+    const onSwing = includeSwing && inside && Math.hypot(worldPos.x - x1, worldPos.y - y1) <= dw;
+    if (onCut || onSwing) {
+      return { type: 'door', id: 'door', target: d, offset: axisOf(d.wall) - dPos };
     }
   }
   return null;
 }
 
-// Pointer Event Listeners
-canvas.addEventListener('mousedown', onPointerDown);
-canvas.addEventListener('touchstart', onPointerDown, { passive: false });
-window.addEventListener('mousemove', onPointerMove);
-window.addEventListener('touchmove', onPointerMove, { passive: false });
-window.addEventListener('mouseup', onPointerUp);
-window.addEventListener('touchend', onPointerUp);
+// Pointer events: mouse, caneta e toque com o mesmo código
+canvas.style.touchAction = 'none';
+canvas.addEventListener('pointerdown', onPointerDown);
+canvas.addEventListener('pointermove', onPointerMove);
+canvas.addEventListener('pointerup', onPointerUp);
+canvas.addEventListener('pointercancel', onPointerUp);
+canvas.addEventListener('pointerleave', () => { if (!pointerActive) setHover(null); });
+
+let pointerActive = false;
+let pointerStartScreen = { x: 0, y: 0 };
+let dragArmed = false; // clique no móvel: só começa a mover depois de DRAG_THRESHOLD_PX
+let hoverKey = null;
+
+function setHover(key) {
+  hoverKey = key;
+}
+
+function screenPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+}
 
 function onPointerDown(e) {
+  if (e.button !== undefined && e.button !== 0) return;
   const worldPos = getPointerWorldPos(e);
+  pointerActive = true;
+  pointerStartScreen = screenPos(e);
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  canvas.focus({ preventScroll: true });
 
-  // 1. Resize Handle
+  // 1. Alça de redimensionar do móvel selecionado
   if (hitTestResizeHandle(worldPos)) {
+    const item = getSelectedItem();
     isResizing = true;
-    const room = getCurrentRoom();
-    const item = room.items.find(it => it.id === selectedId);
     itemStartW = item.w;
     itemStartH = item.h;
     dragStartX = worldPos.x;
@@ -637,8 +879,30 @@ function onPointerDown(e) {
     return;
   }
 
-  // 2. Openings (Doors / Windows)
-  const openingHit = hitTestOpenings(worldPos);
+  // 2. Porta ou janela exatamente sobre a parede
+  const wallHit = hitTestOpenings(worldPos, { includeSwing: false });
+  // 3. Móveis (antes da área de abertura da porta, que ocupa espaço do piso)
+  const hit = wallHit ? null : hitTestFurniture(worldPos);
+  const openingHit = wallHit || (hit ? null : hitTestOpenings(worldPos));
+
+  if (hit) {
+    const changed = !(selectedType === 'furniture' && selectedId === hit.id);
+    selectedType = 'furniture';
+    selectedId = hit.id;
+    if (!hit.locked) {
+      dragArmed = true;
+      dragStartX = worldPos.x;
+      dragStartY = worldPos.y;
+      itemStartX = hit.x;
+      itemStartY = hit.y;
+    } else {
+      showToast(`'${hit.name}' está travado. Destrave na lista para mover.`);
+    }
+    if (changed) updateUI();
+    e.preventDefault();
+    return;
+  }
+
   if (openingHit) {
     selectedType = openingHit.type;
     selectedId = openingHit.id;
@@ -649,130 +913,183 @@ function onPointerDown(e) {
     return;
   }
 
-  // 3. Furniture
-  const hit = hitTestFurniture(worldPos);
-  if (hit) {
-    selectedType = 'furniture';
-    selectedId = hit.id;
-    isDragging = true;
-    dragStartX = worldPos.x;
-    dragStartY = worldPos.y;
-    itemStartX = hit.x;
-    itemStartY = hit.y;
+  // 4. Piso vazio: seleciona o cômodo
+  if (selectedType !== 'room' || selectedId !== currentRoomId) {
+    selectedType = 'room';
+    selectedId = currentRoomId;
     updateUI();
-    e.preventDefault();
+  }
+}
+
+function updateCursor(worldPos) {
+  if (isDragging || isResizing || isDraggingOpening) {
+    canvas.style.cursor = isResizing ? 'nwse-resize' : 'grabbing';
     return;
   }
-
-  // 4. Clicked on floor space -> Select current room
-  selectedType = 'room';
-  selectedId = currentRoomId;
-  updateUI();
+  if (hitTestResizeHandle(worldPos)) { canvas.style.cursor = 'nwse-resize'; setHover(null); return; }
+  const wallHit = hitTestOpenings(worldPos, { includeSwing: false });
+  const item = wallHit ? null : hitTestFurniture(worldPos);
+  if (item) {
+    canvas.style.cursor = item.locked ? 'not-allowed' : 'grab';
+    setHover('furniture:' + item.id);
+    return;
+  }
+  const opening = wallHit || hitTestOpenings(worldPos);
+  if (opening) {
+    canvas.style.cursor = 'grab';
+    setHover(opening.type + ':' + opening.id);
+    return;
+  }
+  canvas.style.cursor = 'default';
+  setHover(null);
 }
 
 function onPointerMove(e) {
   const worldPos = getPointerWorldPos(e);
   const room = getCurrentRoom();
 
-  // Free Movement for Door & Windows across walls
+  if (!pointerActive) {
+    updateCursor(worldPos);
+    if (worldPos.x >= 0 && worldPos.y >= 0 && worldPos.x <= room.width && worldPos.y <= room.height) {
+      document.getElementById('statusCoords').textContent = `X: ${worldPos.x.toFixed(2)}m • Y: ${worldPos.y.toFixed(2)}m`;
+    }
+    return;
+  }
+
+  // Só começa a arrastar o móvel depois de um pequeno deslocamento: clique simples não mexe nele
+  if (dragArmed && !isDragging) {
+    const sp = screenPos(e);
+    if (Math.hypot(sp.x - pointerStartScreen.x, sp.y - pointerStartScreen.y) >= DRAG_THRESHOLD_PX) {
+      isDragging = true;
+      dragArmed = false;
+    }
+  }
+  updateCursor(worldPos);
+
+  // Porta e janelas deslizam pela parede mais próxima
   if (isDraggingOpening && draggedOpening) {
     const item = draggedOpening.target;
     const openingWidth = item.width || 0.8;
-
-    // Distances to each of the 4 walls
-    const distTop = Math.abs(worldPos.y);
-    const distBottom = Math.abs(worldPos.y - room.height);
-    const distLeft = Math.abs(worldPos.x);
-    const distRight = Math.abs(worldPos.x - room.width);
-
-    const minDist = Math.min(distTop, distBottom, distLeft, distRight);
-    let targetWall = item.wall;
-
-    if (minDist === distTop) targetWall = 'top';
-    else if (minDist === distBottom) targetWall = 'bottom';
-    else if (minDist === distLeft) targetWall = 'left';
-    else if (minDist === distRight) targetWall = 'right';
-
+    const dists = {
+      top: Math.abs(worldPos.y),
+      bottom: Math.abs(worldPos.y - room.height),
+      left: Math.abs(worldPos.x),
+      right: Math.abs(worldPos.x - room.width)
+    };
+    const targetWall = Object.keys(dists).reduce((a, b) => (dists[a] <= dists[b] ? a : b));
     item.wall = targetWall;
 
-    let rawPos = 0;
-    let maxPos = 0;
-
-    if (targetWall === 'top' || targetWall === 'bottom') {
-      maxPos = Math.max(0.1, room.width - openingWidth);
-      rawPos = worldPos.x - (openingWidth / 2);
-    } else {
-      maxPos = Math.max(0.1, room.height - openingWidth);
-      rawPos = worldPos.y - (openingWidth / 2);
-    }
-
+    const horizontal = (targetWall === 'top' || targetWall === 'bottom');
+    const maxPos = Math.max(0.05, (horizontal ? room.width : room.height) - openingWidth - 0.05);
+    const rawPos = (horizontal ? worldPos.x : worldPos.y) - (openingWidth / 2);
     const clamped = Math.max(0.05, Math.min(maxPos, rawPos));
-    item.pos = Math.round(clamped * 20) / 20; // 5cm snap
+    item.pos = Math.round(clamped * 20) / 20; // passo de 5 cm
 
-    checkCollisions();
     syncInspectorValues();
-    document.getElementById('statusCoords').textContent = `${draggedOpening.type === 'door' ? 'Porta' : 'Janela'} na parede ${item.wall} • Posição: ${item.pos.toFixed(2)}m`;
+    document.getElementById('statusCoords').textContent = `${draggedOpening.type === 'door' ? 'Porta' : 'Janela'} na parede ${WALL_NAMES[item.wall]} • ${item.pos.toFixed(2)} m`;
     if (e.cancelable) e.preventDefault();
     return;
   }
 
-  // Resizing Furniture
-  if (isResizing && selectedType === 'furniture' && selectedId) {
-    const item = room.items.find(it => it.id === selectedId);
+  if (isResizing) {
+    const item = getSelectedItem();
     if (item) {
       const dx = worldPos.x - dragStartX;
       const dy = worldPos.y - dragStartY;
       const isRotated = (item.rotation % 180 !== 0);
-
+      const snap = (v) => Math.round(v * 20) / 20; // 5 cm
       if (isRotated) {
-        item.h = Math.max(0.3, Math.min(6.0, itemStartH + dx));
-        item.w = Math.max(0.3, Math.min(6.0, itemStartW + dy));
+        item.h = snap(Math.max(0.2, Math.min(6.0, itemStartH + dx)));
+        item.w = snap(Math.max(0.2, Math.min(6.0, itemStartW + dy)));
       } else {
-        item.w = Math.max(0.3, Math.min(6.0, itemStartW + dx));
-        item.h = Math.max(0.3, Math.min(6.0, itemStartH + dy));
+        item.w = snap(Math.max(0.2, Math.min(6.0, itemStartW + dx)));
+        item.h = snap(Math.max(0.2, Math.min(6.0, itemStartH + dy)));
       }
       checkCollisions();
       syncInspectorValues();
+      const b = getItemBounds(item);
+      document.getElementById('statusCoords').textContent = `${b.effW.toFixed(2)} × ${b.effH.toFixed(2)} m`;
     }
     if (e.cancelable) e.preventDefault();
     return;
   }
 
-  // Dragging Furniture
-  if (isDragging && selectedType === 'furniture' && selectedId) {
-    const item = room.items.find(it => it.id === selectedId);
+  if (isDragging) {
+    const item = getSelectedItem();
     if (item) {
-      const dx = worldPos.x - dragStartX;
-      const dy = worldPos.y - dragStartY;
       const b = getItemBounds(item);
-
-      let newX = itemStartX + dx;
-      let newY = itemStartY + dy;
-
-      // Wall magnetic snap (5cm)
-      if (newX < 0.05) newX = 0;
-      if (newY < 0.05) newY = 0;
-      if (newX + b.effW > room.width - 0.05) newX = room.width - b.effW;
-      if (newY + b.effH > room.height - 0.05) newY = room.height - b.effH;
-
-      item.x = Math.round(newX * 40) / 40; // 2.5cm step
-      item.y = Math.round(newY * 40) / 40;
+      const free = e.altKey; // Alt: sem encaixe na grade
+      let newX = itemStartX + (worldPos.x - dragStartX);
+      let newY = itemStartY + (worldPos.y - dragStartY);
+      if (!free) {
+        newX = Math.round(newX * 40) / 40; // passo de 2,5 cm
+        newY = Math.round(newY * 40) / 40;
+      }
+      // Encaixe magnético nas paredes (8 px) e limites do cômodo
+      const mag = pxToWorld(8);
+      if (newX < mag) newX = 0;
+      if (newY < mag) newY = 0;
+      if (newX + b.effW > room.width - mag) newX = room.width - b.effW;
+      if (newY + b.effH > room.height - mag) newY = room.height - b.effH;
+      item.x = Math.max(0, newX);
+      item.y = Math.max(0, newY);
 
       checkCollisions();
+      syncInspectorValues();
       document.getElementById('statusCoords').textContent = `X: ${item.x.toFixed(2)}m • Y: ${item.y.toFixed(2)}m`;
     }
     if (e.cancelable) e.preventDefault();
   }
 }
 
-function onPointerUp() {
+function onPointerUp(e) {
   if (isDragging || isResizing || isDraggingOpening) {
     saveProject();
+    if (isResizing || isDragging) renderInspector();
   }
+  pointerActive = false;
+  dragArmed = false;
   isDragging = false;
   isResizing = false;
   isDraggingOpening = false;
   draggedOpening = null;
+  try { if (e && e.pointerId !== undefined) canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+  if (e && e.clientX !== undefined) updateCursor(getPointerWorldPos(e));
+}
+
+const WALL_NAMES = { top: 'de cima', bottom: 'de baixo', left: 'esquerda', right: 'direita' };
+
+// Move o item selecionado pelo teclado (setas). Retorna true se algo mudou.
+function nudgeSelection(dx, dy) {
+  const room = getCurrentRoom();
+  if (selectedType === 'furniture') {
+    const item = getSelectedItem();
+    if (!item) return false;
+    if (item.locked) { showToast(`'${item.name}' está travado.`); return false; }
+    const b = getItemBounds(item);
+    const nx = Math.max(0, Math.min(room.width - b.effW, item.x + dx));
+    const ny = Math.max(0, Math.min(room.height - b.effH, item.y + dy));
+    item.x = Math.round(nx * 1000) / 1000;
+    item.y = Math.round(ny * 1000) / 1000;
+    checkCollisions();
+    syncInspectorValues();
+    document.getElementById('statusCoords').textContent = `X: ${item.x.toFixed(2)}m • Y: ${item.y.toFixed(2)}m`;
+    return true;
+  }
+  if (selectedType === 'door' || selectedType === 'window') {
+    const target = selectedType === 'door' ? room.door : (room.windows || []).find(w => w.id === selectedId);
+    if (!target) return false;
+    const horizontal = (target.wall === 'top' || target.wall === 'bottom');
+    const delta = horizontal ? dx : dy;
+    if (!delta) return false;
+    const width = target.width || (selectedType === 'door' ? 0.8 : 1.2);
+    const maxPos = Math.max(0.05, (horizontal ? room.width : room.height) - width - 0.05);
+    target.pos = Math.round(Math.max(0.05, Math.min(maxPos, target.pos + delta)) * 1000) / 1000;
+    syncInspectorValues();
+    document.getElementById('statusCoords').textContent = `${selectedType === 'door' ? 'Porta' : 'Janela'} na parede ${WALL_NAMES[target.wall]} • ${target.pos.toFixed(2)} m`;
+    return true;
+  }
+  return false;
 }
 
 function rotateSelectedItem() {
@@ -780,6 +1097,7 @@ function rotateSelectedItem() {
   const room = getCurrentRoom();
   const item = room.items.find(it => it.id === selectedId);
   if (!item) return;
+  if (item.locked) { showToast(`'${item.name}' está travado.`); return; }
 
   item.rotation = (item.rotation + 90) % 360;
 
@@ -827,7 +1145,7 @@ function renderLayersTree() {
           ${roomState.room ? SVG_ICONS.chevronDown : SVG_ICONS.chevronRight}
         </button>
         <span class="${isActiveRoom ? 'text-purple-700' : 'text-slate-400'} shrink-0">${SVG_ICONS.room}</span>
-        <span class="text-xs font-bold truncate ${isActiveRoom ? 'text-purple-950' : 'text-slate-700'}">${room.name}</span>
+        <span class="text-xs font-bold truncate ${isActiveRoom ? 'text-purple-950' : 'text-slate-700'}">${esc(room.name)}</span>
         <span class="text-[10px] text-slate-400 font-mono">(${room.width.toFixed(1)}×${room.height.toFixed(1)}m)</span>
       </div>
       <div class="flex items-center gap-1 shrink-0">
@@ -954,7 +1272,7 @@ function renderLayersTree() {
               <div class="flex items-center gap-1.5 min-w-0">
                 <span class="text-sky-500 shrink-0">${SVG_ICONS.window}</span>
                 <span class="truncate">Janela ${index + 1}</span>
-                <span class="text-[10px] text-slate-400 font-mono">(${win.width || 1.2}m • ${win.wall})</span>
+                <span class="text-[10px] text-slate-400 font-mono">(${win.width || 1.2}m • ${esc(win.wall)})</span>
               </div>
             `;
 
@@ -1041,8 +1359,8 @@ function renderLayersTree() {
 
             furnItem.innerHTML = `
               <div class="flex items-center gap-1.5 min-w-0 mr-1">
-                <span class="w-2.5 h-2.5 rounded-full shrink-0 ring-1 ring-slate-200" style="background-color: ${it.color}"></span>
-                <span class="truncate">${it.name}</span>
+                <span class="w-2.5 h-2.5 rounded-full shrink-0 ring-1 ring-slate-200" style="background-color: ${esc(it.color)}"></span>
+                <span class="truncate">${esc(it.name)}</span>
                 <span class="text-[10px] text-slate-400 font-mono shrink-0">${b.effW.toFixed(1)}×${b.effH.toFixed(1)}m</span>
               </div>
               <div class="flex items-center gap-0.5 shrink-0">
@@ -1117,7 +1435,7 @@ function renderInspector() {
       <div class="space-y-3">
         <div class="flex items-center justify-between pb-1 border-b border-slate-200">
           <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-            <span class="w-3 h-3 rounded-full" style="background-color: ${item.color}"></span>
+            <span class="w-3 h-3 rounded-full" style="background-color: ${esc(item.color)}"></span>
             Editar Móvel
           </span>
           <button id="btnDeleteSelectedFurn" class="text-rose-600 hover:text-rose-700 p-1 rounded-lg transition" title="Excluir Móvel">
@@ -1127,7 +1445,7 @@ function renderInspector() {
 
         <div>
           <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nome</label>
-          <input type="text" id="editFurnName" value="${item.name}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-purple-600">
+          <input type="text" id="editFurnName" value="${esc(item.name)}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-purple-600">
         </div>
 
         <div class="grid grid-cols-2 gap-2">
@@ -1141,9 +1459,21 @@ function renderInspector() {
           </div>
         </div>
 
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1" for="editFurnX">Posição X (m)</label>
+            <input type="number" id="editFurnX" step="0.05" min="0" value="${item.x.toFixed(2)}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-mono font-bold focus:outline-none focus:ring-2 focus:ring-purple-600">
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1" for="editFurnY">Posição Y (m)</label>
+            <input type="number" id="editFurnY" step="0.05" min="0" value="${item.y.toFixed(2)}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-mono font-bold focus:outline-none focus:ring-2 focus:ring-purple-600">
+          </div>
+        </div>
+        <p class="text-[10px] text-slate-400 leading-snug">Setas movem 5 cm · Shift+setas 50 cm · Alt+setas 1 cm · Ctrl+D duplica · Ctrl+Z desfaz</p>
+
         <div class="flex items-center justify-between pt-1">
           <div class="flex items-center gap-1.5">
-            <input type="color" id="editFurnColor" value="${item.color}" class="w-7 h-7 rounded-lg cursor-pointer border-0 p-0">
+            <input type="color" id="editFurnColor" value="${esc(item.color)}" class="w-7 h-7 rounded-lg cursor-pointer border-0 p-0">
             <span class="text-[11px] text-slate-500 font-medium">Cor</span>
           </div>
           <button id="btnRotateFurnInspector" class="bg-purple-50 hover:bg-purple-100 text-purple-700 font-bold text-xs px-3 py-1.5 rounded-xl transition flex items-center gap-1.5">
@@ -1153,6 +1483,20 @@ function renderInspector() {
         </div>
       </div>
     `;
+
+    const bindPos = (id, axis) => {
+      document.getElementById(id).addEventListener('input', (e) => {
+        const v = parseFloat(e.target.value);
+        if (!Number.isFinite(v)) return;
+        const b = getItemBounds(item);
+        const max = axis === 'x' ? room.width - b.effW : room.height - b.effH;
+        item[axis] = Math.max(0, Math.min(max, v));
+        checkCollisions();
+        saveProject();
+      });
+    };
+    bindPos('editFurnX', 'x');
+    bindPos('editFurnY', 'y');
 
     document.getElementById('editFurnName').addEventListener('input', (e) => {
       item.name = e.target.value;
@@ -1362,7 +1706,7 @@ function renderInspector() {
 
         <div>
           <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nome do Cômodo</label>
-          <input type="text" id="editRoomName" value="${room.name}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-purple-600">
+          <input type="text" id="editRoomName" value="${esc(room.name)}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-purple-600">
         </div>
 
         <div class="grid grid-cols-2 gap-2">
@@ -1444,8 +1788,13 @@ function syncInspectorValues() {
     if (item) {
       const wInput = document.getElementById('editFurnW');
       const hInput = document.getElementById('editFurnH');
-      if (wInput) wInput.value = item.w.toFixed(2);
-      if (hInput) hInput.value = item.h.toFixed(2);
+      const xInput = document.getElementById('editFurnX');
+      const yInput = document.getElementById('editFurnY');
+      const active = document.activeElement;
+      if (wInput && active !== wInput) wInput.value = item.w.toFixed(2);
+      if (hInput && active !== hInput) hInput.value = item.h.toFixed(2);
+      if (xInput && active !== xInput) xInput.value = item.x.toFixed(2);
+      if (yInput && active !== yInput) yInput.value = item.y.toFixed(2);
     }
   } else if (selectedType === 'door') {
     const room = getCurrentRoom();
@@ -1483,7 +1832,7 @@ function renderRoomPills() {
 
     pill.innerHTML = `
       <span>${SVG_ICONS.room}</span>
-      <span>${r.name}</span>
+      <span>${esc(r.name)}</span>
       <span class="text-[10px] ${isActive ? 'text-purple-700' : 'text-purple-300'} font-mono">(${r.width.toFixed(1)}×${r.height.toFixed(1)}m)</span>
     `;
 
@@ -1492,6 +1841,7 @@ function renderRoomPills() {
         currentRoomId = r.id;
         selectedType = 'room';
         selectedId = r.id;
+        persist();
         resizeCanvas();
         renderRoomPills();
         renderLayersTree();
@@ -1647,55 +1997,233 @@ document.getElementById('btnNewRoom').addEventListener('click', () => {
   showToast(`'${newRoom.name}' criado com sucesso.`);
 });
 
-// EXPORT PNG
-document.getElementById('btnExportPNG').addEventListener('click', () => {
-  const room = getCurrentRoom();
-  const tempLink = document.createElement('a');
-  tempLink.download = `${room.name.toLowerCase().replace(/\s+/g, '_')}_planta.png`;
-  tempLink.href = canvas.toDataURL('image/png');
-  tempLink.click();
-  showToast('Planta exportada em alta resolução.');
+// EXPORTAR, SALVAR E COMPARTILHAR
+const exportMenu = document.getElementById('exportMenu');
+const btnExport = document.getElementById('btnExportPNG');
+
+function toggleExportMenu(open) {
+  const willOpen = open !== undefined ? open : exportMenu.classList.contains('hidden');
+  exportMenu.classList.toggle('hidden', !willOpen);
+  btnExport.setAttribute('aria-expanded', String(willOpen));
+}
+
+btnExport.addEventListener('click', (e) => { e.stopPropagation(); toggleExportMenu(); });
+document.addEventListener('click', (e) => {
+  if (!exportMenu.contains(e.target)) toggleExportMenu(false);
 });
 
-// KEYBOARD SHORTCUTS
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// Desenha a planta numa imagem limpa (sem seleção nem destaque), em 2x, com título e medidas
+function renderPlanImage() {
+  const room = getCurrentRoom();
+  const prev = { selectedType, selectedId, hoverKey, scale, originX, originY };
+  selectedType = null; selectedId = null; hoverKey = null;
+
+  const pxPerMeter = 160;
+  const margin = 90;
+  const headerH = 70;
+  const w = Math.round(room.width * pxPerMeter + margin * 2);
+  const h = Math.round(room.height * pxPerMeter + margin * 2 + headerH);
+  const out = document.createElement('canvas');
+  out.width = w;
+  out.height = h;
+  const realCtx = ctx;
+  const octx = out.getContext('2d');
+
+  octx.fillStyle = '#ffffff';
+  octx.fillRect(0, 0, w, h);
+  octx.fillStyle = '#0f172a';
+  octx.font = 'bold 26px Inter, sans-serif';
+  octx.textBaseline = 'top';
+  octx.fillText(room.name, margin, 28);
+  octx.fillStyle = '#64748b';
+  octx.font = '500 16px Inter, sans-serif';
+  octx.fillText(`${room.width.toFixed(2)} × ${room.height.toFixed(2)} m · ${(room.width * room.height).toFixed(1)} m² · ${room.items.filter(i => i.visible !== false).length} móveis`, margin, 62);
+
+  scale = pxPerMeter;
+  originX = margin;
+  originY = margin + headerH;
+  ctx = octx;
+  drawRoom();
+  room.items.forEach(it => drawFurniture(it));
+  ctx = realCtx;
+
+  selectedType = prev.selectedType; selectedId = prev.selectedId; hoverKey = prev.hoverKey;
+  scale = prev.scale; originX = prev.originX; originY = prev.originY;
+  return out;
+}
+
+document.getElementById('menuExportPNG').addEventListener('click', () => {
+  toggleExportMenu(false);
+  const room = getCurrentRoom();
+  renderPlanImage().toBlob(blob => {
+    downloadBlob(blob, `${slugify(room.name)}-planta.png`);
+    showToast('Imagem da planta baixada.');
+  }, 'image/png');
+});
+
+document.getElementById('menuSaveFile').addEventListener('click', () => {
+  toggleExportMenu(false);
+  const data = { app: 'planejador-de-comodos', version: 1, savedAt: new Date().toISOString(), current: currentRoomId, rooms: cleanRooms(projectRooms) };
+  downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), 'meu-projeto.planta.json');
+  showToast('Projeto salvo em arquivo.');
+});
+
+const fileInput = document.getElementById('inputOpenFile');
+document.getElementById('menuOpenFile').addEventListener('click', () => {
+  toggleExportMenu(false);
+  fileInput.value = '';
+  fileInput.click();
+});
+fileInput.addEventListener('change', async () => {
+  const file = fileInput.files && fileInput.files[0];
+  if (!file) return;
+  try {
+    const parsed = validateProject(JSON.parse(await file.text()));
+    projectRooms = parsed.rooms;
+    currentRoomId = parsed.current && parsed.rooms.find(r => r.id === parsed.current) ? parsed.current : parsed.rooms[0].id;
+    selectedType = null; selectedId = null;
+    saveProject();
+    checkCollisions();
+    resizeCanvas();
+    renderRoomPills();
+    updateUI();
+    showToast(`Projeto aberto: ${parsed.rooms.length} cômodo(s).`);
+  } catch (err) {
+    showToast('Arquivo inválido. Use um .json salvo pelo planejador.');
+  }
+});
+
+document.getElementById('menuShareLink').addEventListener('click', async () => {
+  toggleExportMenu(false);
+  const url = `${location.origin}${location.pathname}#p=${encodeProject({ current: currentRoomId, rooms: cleanRooms(projectRooms) })}`;
+  try {
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      await navigator.share({ title: 'Minha planta', url });
+      return;
+    }
+    await navigator.clipboard.writeText(url);
+    showToast('Link copiado. Quem abrir vê uma cópia desta planta.');
+  } catch (err) {
+    window.prompt('Copie o link da planta:', url);
+  }
+});
+
+// ATALHOS DE TECLADO
+let nudgePending = false;
 window.addEventListener('keydown', (e) => {
-  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  const t = e.target;
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+  const mod = e.ctrlKey || e.metaKey;
+
+  if (mod && (e.key === 'z' || e.key === 'Z')) {
+    e.preventDefault();
+    if (e.shiftKey) redo(); else undo();
+    return;
+  }
+  if (mod && (e.key === 'y' || e.key === 'Y')) { e.preventDefault(); redo(); return; }
+  if (mod && (e.key === 'd' || e.key === 'D')) { e.preventDefault(); duplicateSelectedItem(); return; }
+  if (mod) return;
+
+  const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  if (arrows[e.key]) {
+    if (!selectedType || selectedType === 'room') return;
+    e.preventDefault();
+    const step = e.shiftKey ? 0.5 : (e.altKey ? 0.01 : 0.05); // 5 cm; Shift 50 cm; Alt 1 cm
+    const [ax, ay] = arrows[e.key];
+    if (nudgeSelection(ax * step, ay * step)) nudgePending = true;
+    return;
+  }
+
+  if (e.key === 'Escape') {
+    toggleExportMenu(false);
+    if (selectedType) { selectedType = null; selectedId = null; updateUI(); }
+    return;
+  }
 
   if (e.key === 'r' || e.key === 'R') {
     rotateSelectedItem();
   }
 
   if (e.key === 'Delete' || e.key === 'Backspace') {
-    if (selectedType === 'furniture' && selectedId) {
-      const room = getCurrentRoom();
-      room.items = room.items.filter(it => it.id !== selectedId);
-      selectedType = null;
-      selectedId = null;
-      checkCollisions();
-      saveProject();
-      updateUI();
-      showToast('Móvel excluído.');
-    } else if (selectedType === 'window' && selectedId) {
-      const room = getCurrentRoom();
-      room.windows = room.windows.filter(w => w.id !== selectedId);
-      selectedType = null;
-      selectedId = null;
-      saveProject();
-      updateUI();
-      showToast('Janela excluída.');
-    }
+    e.preventDefault();
+    deleteSelection();
   }
 });
 
+// Cada sequência de setas vira um único passo no desfazer
+window.addEventListener('keyup', (e) => {
+  if (nudgePending && e.key.startsWith('Arrow')) {
+    nudgePending = false;
+    saveProject();
+    renderInspector();
+  }
+});
+
+function deleteSelection() {
+  const room = getCurrentRoom();
+  if (selectedType === 'furniture' && selectedId) {
+    const item = getSelectedItem();
+    if (item && item.locked) { showToast(`'${item.name}' está travado.`); return; }
+    room.items = room.items.filter(it => it.id !== selectedId);
+    selectedType = null;
+    selectedId = null;
+    checkCollisions();
+    saveProject();
+    updateUI();
+    showToast('Móvel excluído. Ctrl+Z desfaz.');
+  } else if (selectedType === 'window' && selectedId) {
+    room.windows = room.windows.filter(w => w.id !== selectedId);
+    selectedType = null;
+    selectedId = null;
+    saveProject();
+    updateUI();
+    showToast('Janela excluída. Ctrl+Z desfaz.');
+  }
+}
+
+function duplicateSelectedItem() {
+  const item = getSelectedItem();
+  if (!item) return;
+  const room = getCurrentRoom();
+  const b = getItemBounds(item);
+  const copy = { ...item, id: 'item_' + Date.now(), name: item.name + ' (cópia)', locked: false, collision: false };
+  copy.x = Math.min(room.width - b.effW, item.x + 0.2);
+  copy.y = Math.min(room.height - b.effH, item.y + 0.2);
+  room.items.push(copy);
+  selectedId = copy.id;
+  checkCollisions();
+  saveProject();
+  updateUI();
+  showToast(`'${copy.name}' criado.`);
+}
+
 // MAIN RENDER LOOP
 function render() {
+  const dpr = window.devicePixelRatio || 1;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+  // Desenha em pixels CSS; o canvas tem resolução real da tela (nítido em telas com escala)
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
   drawRoom();
 
   const room = getCurrentRoom();
   if (room.items && room.items.length > 0) {
-    room.items.forEach(it => drawFurniture(it));
+    // O selecionado é desenhado por último, para ficar visível sobre os outros
+    room.items.forEach(it => { if (!(selectedType === 'furniture' && it.id === selectedId)) drawFurniture(it); });
+    const sel = getSelectedItem();
+    if (sel) drawFurniture(sel);
   }
 
   requestAnimationFrame(render);

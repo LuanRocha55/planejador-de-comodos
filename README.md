@@ -10,15 +10,21 @@ Sem backend e sem build obrigatório: é um site estático (HTML, CSS e JavaScri
 
 - **Vários cômodos:** Quarto Solteiro (4,0 × 3,0 m), Quarto Casal (4,5 × 3,5 m) e Sala de Estar (5,0 × 4,0 m) já configurados, mais a criação de cômodos com medidas livres.
 - **Móveis:**
-  - Arrastar e soltar, com encaixe magnético nas paredes.
+  - Clique para selecionar e arraste para mover, com encaixe magnético nas paredes (segure `Alt` para soltar o encaixe na grade).
+  - Setas do teclado movem o item selecionado: 5 cm, `Shift` 50 cm, `Alt` 1 cm. Também valem para portas e janelas.
+  - `Ctrl+Z` desfaz, `Ctrl+Shift+Z` refaz, `Ctrl+D` duplica, `Delete` exclui e `Esc` limpa a seleção.
+  - Posição X/Y editável no painel lateral, para ajustes exatos.
   - Girar 90° com o botão ou a tecla `R`, com animação.
   - Redimensionar pelo editor lateral ou pela alça no canvas.
   - Detecção de colisão entre móveis e aviso quando algo bloqueia a abertura da porta.
 - **Portas e janelas:** arraste ao longo da parede ou leve para outra parede; adicione janelas com `+ Janela`.
 - **Catálogo e móveis personalizados:** itens prontos com medidas reais e criação de móveis com nome, medidas e cor.
 - **Árvore do projeto (camadas):** Cômodo > Portas e Janelas / Móveis, com opções para ocultar e travar cada item.
-- **Exportar PNG:** baixa a planta do cômodo atual em alta resolução.
-- **Salvamento automático:** o projeto fica guardado no `localStorage` do navegador.
+- **Salvar e exportar:**
+  - Salvamento automático no navegador, com o horário do último salvamento na barra inferior.
+  - Link da planta: copia um endereço com o projeto inteiro embutido; quem abre recebe uma cópia.
+  - Imagem PNG do cômodo atual, com nome, medidas e área.
+  - Arquivo `.json` com todos os cômodos, para abrir em outro computador.
 
 ## Como usar
 
