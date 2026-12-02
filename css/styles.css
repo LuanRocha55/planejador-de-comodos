@@ -1,47 +1,82 @@
-/* Estilos próprios do Multi-Room Architecture Planner.
-   As classes utilitárias vêm de css/tailwind.css (gerado por `npm run build:css`). */
+/* Esquadro: estilos próprios. As classes utilitárias vêm de css/tailwind.css (npm run build:css). */
+
+@font-face {
+  font-family: 'IBM Plex Sans';
+  src: url('../fonts/IBMPlexSans-var.woff2') format('woff2');
+  font-weight: 100 700;
+  font-stretch: 85% 100%;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('../fonts/IBMPlexMono-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('../fonts/IBMPlexMono-Medium.woff2') format('woff2');
+  font-weight: 500 700;
+  font-display: swap;
+}
+
+:root {
+  --ink: #1c2024;
+  --paper: #fbfbfa;
+  --table: #e7e9ec;
+  --line: #d9dde2;
+  --cobalt: #2c45d9;
+}
 
 * {
   box-sizing: border-box;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
+body {
+  font-family: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: var(--ink);
+}
+
 .font-mono {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
 }
 
-/* Custom discreet scrollbars */
-::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 9999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+/* Marca: largura condensada da Plex Sans */
+.wordmark {
+  font-stretch: 85%;
+  font-weight: 650;
+  letter-spacing: -0.01em;
 }
 
-/* Canvas styling */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #c5cad1; border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: #9aa1ab; }
+
+/* Mesa de desenho: fundo com pontos de grade atrás da folha */
+#canvasWrapper {
+  background-color: var(--table);
+  background-image: radial-gradient(circle, rgba(28, 32, 36, 0.13) 1px, transparent 1.2px);
+  background-size: 20px 20px;
+}
+
 #planCanvas {
   touch-action: none;
   cursor: default;
 }
-#planCanvas.canvas-drag {
-  cursor: grabbing;
-}
-#planCanvas.canvas-resize {
-  cursor: nwse-resize;
+
+.glass-card {
+  background: rgba(251, 251, 250, 0.96);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
-/* Subtle backdrop blur card */
-.glass-card {
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+:focus-visible {
+  outline: 2px solid var(--cobalt);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }

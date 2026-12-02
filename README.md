@@ -1,6 +1,6 @@
-# Multi-Room Architecture Planner
+# Esquadro
 
-Planejador 2D de cômodos e móveis que roda direto no navegador. Monte a planta de cada cômodo, arraste e gire os móveis, mova portas e janelas e exporte o resultado em PNG.
+Planejador 2D de cômodos e móveis que roda direto no navegador (antes chamado Multi-Room Architecture Planner). Monte a planta de cada cômodo, arraste e gire os móveis, mova portas e janelas e exporte o resultado em PNG.
 
 Sem backend e sem build obrigatório: é um site estático (HTML, CSS e JavaScript puro).
 
@@ -19,6 +19,7 @@ Sem backend e sem build obrigatório: é um site estático (HTML, CSS e JavaScri
   - Detecção de colisão entre móveis e aviso quando algo bloqueia a abertura da porta.
 - **Portas e janelas:** arraste ao longo da parede ou leve para outra parede; adicione janelas com `+ Janela`.
 - **Catálogo e móveis personalizados:** itens prontos com medidas reais e criação de móveis com nome, medidas e cor.
+- **Cotas:** linhas de medida do cômodo e do móvel selecionado, no estilo de prancha de arquitetura, também na imagem exportada.
 - **Árvore do projeto (camadas):** Cômodo > Portas e Janelas / Móveis, com opções para ocultar e travar cada item.
 - **Salvar e exportar:**
   - Salvamento automático no navegador, com o horário do último salvamento na barra inferior.
@@ -62,7 +63,8 @@ npm run watch:css   # recompila automaticamente enquanto você edita
 ├── index.html              # estrutura da interface
 ├── css/
 │   ├── tailwind.css        # utilitários do Tailwind (gerado, não editar)
-│   └── styles.css          # estilos próprios (fontes e barras de rolagem)
+│   └── styles.css          # estilos próprios (fontes, mesa de desenho, foco)
+├── fonts/                  # IBM Plex Sans e Mono (OFL), sem depender do Google Fonts
 ├── js/
 │   └── app.js              # lógica: canvas, cômodos, móveis, camadas e exportação
 ├── src/

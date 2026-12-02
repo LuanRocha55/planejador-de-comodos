@@ -349,13 +349,13 @@ function checkCollisions() {
     collisionEl.className = 'text-rose-600 font-bold flex items-center gap-1';
     collisionEl.innerHTML = `
       <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-      Colisão Detectada
+      Móveis sobrepostos
     `;
   } else {
     collisionEl.className = 'text-emerald-600 font-medium flex items-center gap-1';
     collisionEl.innerHTML = `
       <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-      Layout Livre
+      Sem sobreposição
     `;
   }
 }
@@ -418,7 +418,7 @@ function drawRoom() {
   ctx.fillRect(spOrigin.x, spOrigin.y, roomWpx, roomHpx);
 
   // 2. Blueprint Architectural Grid (0.5m interval)
-  ctx.strokeStyle = '#f1f5f9';
+  ctx.strokeStyle = '#eceef1';
   ctx.lineWidth = 1;
   ctx.beginPath();
   for (let x = 0.5; x < room.width; x += 0.5) {
@@ -436,7 +436,7 @@ function drawRoom() {
   ctx.stroke();
 
   // 3. Thick Room Walls
-  ctx.strokeStyle = '#334155';
+  ctx.strokeStyle = '#2b3036';
   ctx.lineWidth = WALL_THICKNESS * scale;
   ctx.lineJoin = 'miter';
   ctx.strokeRect(spOrigin.x, spOrigin.y, roomWpx, roomHpx);
@@ -497,7 +497,7 @@ function drawRoom() {
     ctx.save();
 
     // Swing Area
-    ctx.fillStyle = isDoorSelected ? 'rgba(168, 85, 247, 0.15)' : 'rgba(79, 70, 229, 0.06)';
+    ctx.fillStyle = isDoorSelected ? 'rgba(44, 69, 217, 0.12)' : 'rgba(44, 69, 217, 0.05)';
     ctx.beginPath();
     ctx.moveTo(spHinge.x, spHinge.y);
     ctx.arc(spHinge.x, spHinge.y, rPx, startAngle, endAngle, (d.wall === 'right' || d.wall === 'bottom'));
@@ -505,7 +505,7 @@ function drawRoom() {
     ctx.fill();
 
     // Swing dashed arc
-    ctx.strokeStyle = isDoorSelected ? '#7c3aed' : '#818cf8';
+    ctx.strokeStyle = isDoorSelected ? '#2c45d9' : '#6b86f0';
     ctx.lineWidth = isDoorSelected ? 2.5 : 1.5;
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
@@ -514,7 +514,7 @@ function drawRoom() {
     ctx.setLineDash([]);
 
     // Door leaf
-    ctx.strokeStyle = isDoorSelected ? '#7c3aed' : '#4f46e5';
+    ctx.strokeStyle = isDoorSelected ? '#2c45d9' : '#2437b8';
     ctx.lineWidth = isDoorSelected ? 4 : 3;
     ctx.beginPath();
     ctx.moveTo(spHinge.x, spHinge.y);
@@ -524,7 +524,7 @@ function drawRoom() {
     // Drag handle node when door is selected
     if (isDoorSelected) {
       const spMid = worldToScreen((cutStartX + cutEndX) / 2, (cutStartY + cutEndY) / 2);
-      ctx.fillStyle = '#7c3aed';
+      ctx.fillStyle = '#2c45d9';
       ctx.beginPath();
       ctx.arc(spMid.x, spMid.y, 7, 0, Math.PI * 2);
       ctx.fill();
@@ -562,7 +562,7 @@ function drawRoom() {
       ctx.stroke();
 
       // Glazing frame line
-      ctx.strokeStyle = isWinSelected ? '#7c3aed' : '#0284c7';
+      ctx.strokeStyle = isWinSelected ? '#2c45d9' : '#0284c7';
       ctx.lineWidth = isWinSelected ? 4 : 3;
       ctx.beginPath();
       ctx.moveTo(sp1.x, sp1.y);
@@ -599,7 +599,7 @@ function drawFurniture(item) {
   ctx.save();
 
   // Shadow
-  ctx.shadowColor = isSelected ? 'rgba(124, 58, 237, 0.3)' : 'rgba(0, 0, 0, 0.08)';
+  ctx.shadowColor = isSelected ? 'rgba(44, 69, 217, 0.28)' : 'rgba(0, 0, 0, 0.08)';
   ctx.shadowBlur = isSelected ? 12 : 6;
   ctx.shadowOffsetY = isSelected ? 4 : 2;
 
@@ -609,16 +609,16 @@ function drawFurniture(item) {
 
   // Stroke Outline
   ctx.shadowColor = 'transparent';
-  ctx.strokeStyle = item.collision ? '#ef4444' : (isSelected ? '#7c3aed' : (item.color || '#3b82f6'));
+  ctx.strokeStyle = item.collision ? '#ef4444' : (isSelected ? '#2c45d9' : (item.color || '#3b82f6'));
   ctx.lineWidth = isSelected ? 3 : (isHover ? 3 : 2);
   ctx.strokeRect(spCorner.x, spCorner.y, wPx, hPx);
   if (isHover) {
-    ctx.fillStyle = 'rgba(124, 58, 237, 0.06)';
+    ctx.fillStyle = 'rgba(44, 69, 217, 0.06)';
     ctx.fillRect(spCorner.x, spCorner.y, wPx, hPx);
   }
   if (isSelected) {
     // Contorno externo tracejado deixa claro o que está selecionado
-    ctx.strokeStyle = 'rgba(124, 58, 237, 0.45)';
+    ctx.strokeStyle = 'rgba(44, 69, 217, 0.5)';
     ctx.lineWidth = 1.5;
     ctx.setLineDash([5, 4]);
     ctx.strokeRect(spCorner.x - 5, spCorner.y - 5, wPx + 10, hPx + 10);
@@ -626,20 +626,20 @@ function drawFurniture(item) {
   }
   if (item.locked) {
     ctx.fillStyle = 'rgba(100, 116, 139, 0.9)';
-    ctx.font = '600 10px Inter, sans-serif';
+    ctx.font = '500 10px "IBM Plex Sans", sans-serif';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'top';
     ctx.fillText('travado', spCorner.x + wPx - 4, spCorner.y + 8);
   }
 
   // Orientation Marker (Directional Notch / Backrest indicator)
-  ctx.fillStyle = isSelected ? '#7c3aed' : (item.color || '#3b82f6');
+  ctx.fillStyle = isSelected ? '#2c45d9' : (item.color || '#3b82f6');
   const notchH = Math.min(6, hPx * 0.15);
   ctx.fillRect(spCorner.x, spCorner.y, wPx, notchH);
 
   // Furniture Name & Dimensions (always horizontal and legible)
-  ctx.fillStyle = isSelected ? '#581c87' : '#1e293b';
-  ctx.font = 'bold 11px Inter, sans-serif';
+  ctx.fillStyle = isSelected ? '#171c45' : '#1e293b';
+  ctx.font = '600 11px "IBM Plex Sans", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
@@ -650,8 +650,8 @@ function drawFurniture(item) {
     ctx.fillText(item.name, centerX, centerY - (hPx > 45 ? 6 : 0));
     if (hPx > 45) {
       ctx.fillStyle = '#64748b';
-      ctx.font = '500 10px "JetBrains Mono", monospace';
-      ctx.fillText(`${b.effW.toFixed(2)}×${b.effH.toFixed(2)}m`, centerX, centerY + 8);
+      ctx.font = '500 10px "IBM Plex Mono", monospace';
+      ctx.fillText(`${br(b.effW)} × ${br(b.effH)}`, centerX, centerY + 8);
     }
   }
 
@@ -660,7 +660,7 @@ function drawFurniture(item) {
     const resizeHandleX = spCorner.x + wPx;
     const resizeHandleY = spCorner.y + hPx;
 
-    ctx.fillStyle = '#7c3aed';
+    ctx.fillStyle = '#2c45d9';
     ctx.beginPath();
     ctx.arc(resizeHandleX, resizeHandleY, 8, 0, Math.PI * 2);
     ctx.fill();
@@ -670,6 +670,83 @@ function drawFurniture(item) {
   }
 
   ctx.restore();
+}
+
+
+// ---------- Cotas (linhas de medida, como na prancha de arquitetura) ----------
+function br(v, d = 2) {
+  return v.toFixed(d).replace('.', ',');
+}
+
+function fmtMeters(v) {
+  return v.toFixed(2).replace('.', ',') + ' m';
+}
+
+// Desenha uma cota entre dois pontos do mundo, deslocada `offsetPx` para fora (normal à esquerda do vetor)
+function drawDimension(wx1, wy1, wx2, wy2, offsetPx, label, color = '#5b636e') {
+  const a = worldToScreen(wx1, wy1);
+  const b = worldToScreen(wx2, wy2);
+  const len = Math.hypot(b.x - a.x, b.y - a.y);
+  if (len < 24) return;
+  const ux = (b.x - a.x) / len, uy = (b.y - a.y) / len;
+  const nx = uy, ny = -ux; // normal
+  const p1 = { x: a.x + nx * offsetPx, y: a.y + ny * offsetPx };
+  const p2 = { x: b.x + nx * offsetPx, y: b.y + ny * offsetPx };
+
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 1;
+
+  // Linhas de chamada
+  ctx.beginPath();
+  const ext = 4;
+  ctx.moveTo(a.x + nx * (Math.sign(offsetPx) * 3), a.y + ny * (Math.sign(offsetPx) * 3));
+  ctx.lineTo(p1.x + nx * Math.sign(offsetPx) * ext, p1.y + ny * Math.sign(offsetPx) * ext);
+  ctx.moveTo(b.x + nx * (Math.sign(offsetPx) * 3), b.y + ny * (Math.sign(offsetPx) * 3));
+  ctx.lineTo(p2.x + nx * Math.sign(offsetPx) * ext, p2.y + ny * Math.sign(offsetPx) * ext);
+  // Linha de cota
+  ctx.moveTo(p1.x, p1.y);
+  ctx.lineTo(p2.x, p2.y);
+  ctx.stroke();
+
+  // Marcas oblíquas nas pontas (tick de arquitetura)
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  [p1, p2].forEach(p => {
+    const t = 4;
+    ctx.moveTo(p.x - (ux + nx) * t, p.y - (uy + ny) * t);
+    ctx.lineTo(p.x + (ux + nx) * t, p.y + (uy + ny) * t);
+  });
+  ctx.stroke();
+
+  // Texto centralizado sobre a linha, com fundo para não cruzar o traço
+  const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
+  ctx.font = '500 11px "IBM Plex Mono", monospace';
+  const tw = ctx.measureText(label).width;
+  ctx.translate(mx, my);
+  if (Math.abs(uy) > Math.abs(ux)) ctx.rotate(-Math.PI / 2);
+  ctx.fillStyle = 'rgba(251, 251, 250, 0.95)';
+  ctx.fillRect(-tw / 2 - 4, -8, tw + 8, 16);
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, 0, 0.5);
+  ctx.restore();
+}
+
+function drawRoomDimensions(room) {
+  const wallPx = (WALL_THICKNESS / 2) * scale;
+  // Largura em cima (vetor da direita para a esquerda faz a normal apontar para cima) e altura à esquerda
+  drawDimension(room.width, 0, 0, 0, -(wallPx + 22), fmtMeters(room.width), '#3b424b');
+  drawDimension(0, 0, 0, room.height, -(wallPx + 22), fmtMeters(room.height), '#3b424b');
+}
+
+function drawSelectionDimensions(item) {
+  const b = getItemBounds(item);
+  const c = '#2c45d9';
+  drawDimension(item.x, item.y, item.x + b.effW, item.y, 20, fmtMeters(b.effW), c);
+  drawDimension(item.x + b.effW, item.y, item.x + b.effW, item.y + b.effH, 20, fmtMeters(b.effH), c);
 }
 
 function getPointerWorldPos(e) {
@@ -951,7 +1028,7 @@ function onPointerMove(e) {
   if (!pointerActive) {
     updateCursor(worldPos);
     if (worldPos.x >= 0 && worldPos.y >= 0 && worldPos.x <= room.width && worldPos.y <= room.height) {
-      document.getElementById('statusCoords').textContent = `X: ${worldPos.x.toFixed(2)}m • Y: ${worldPos.y.toFixed(2)}m`;
+      document.getElementById('statusCoords').textContent = `X ${br(worldPos.x)} m · Y ${br(worldPos.y)} m`;
     }
     return;
   }
@@ -986,7 +1063,7 @@ function onPointerMove(e) {
     item.pos = Math.round(clamped * 20) / 20; // passo de 5 cm
 
     syncInspectorValues();
-    document.getElementById('statusCoords').textContent = `${draggedOpening.type === 'door' ? 'Porta' : 'Janela'} na parede ${WALL_NAMES[item.wall]} • ${item.pos.toFixed(2)} m`;
+    document.getElementById('statusCoords').textContent = `${draggedOpening.type === 'door' ? 'Porta' : 'Janela'} na parede ${WALL_NAMES[item.wall]} · ${br(item.pos)} m`;
     if (e.cancelable) e.preventDefault();
     return;
   }
@@ -1008,7 +1085,7 @@ function onPointerMove(e) {
       checkCollisions();
       syncInspectorValues();
       const b = getItemBounds(item);
-      document.getElementById('statusCoords').textContent = `${b.effW.toFixed(2)} × ${b.effH.toFixed(2)} m`;
+      document.getElementById('statusCoords').textContent = `${br(b.effW)} × ${br(b.effH)} m`;
     }
     if (e.cancelable) e.preventDefault();
     return;
@@ -1036,7 +1113,7 @@ function onPointerMove(e) {
 
       checkCollisions();
       syncInspectorValues();
-      document.getElementById('statusCoords').textContent = `X: ${item.x.toFixed(2)}m • Y: ${item.y.toFixed(2)}m`;
+      document.getElementById('statusCoords').textContent = `X ${br(item.x)} m · Y ${br(item.y)} m`;
     }
     if (e.cancelable) e.preventDefault();
   }
@@ -1073,7 +1150,7 @@ function nudgeSelection(dx, dy) {
     item.y = Math.round(ny * 1000) / 1000;
     checkCollisions();
     syncInspectorValues();
-    document.getElementById('statusCoords').textContent = `X: ${item.x.toFixed(2)}m • Y: ${item.y.toFixed(2)}m`;
+    document.getElementById('statusCoords').textContent = `X ${br(item.x)} m · Y ${br(item.y)} m`;
     return true;
   }
   if (selectedType === 'door' || selectedType === 'window') {
@@ -1086,7 +1163,7 @@ function nudgeSelection(dx, dy) {
     const maxPos = Math.max(0.05, (horizontal ? room.width : room.height) - width - 0.05);
     target.pos = Math.round(Math.max(0.05, Math.min(maxPos, target.pos + delta)) * 1000) / 1000;
     syncInspectorValues();
-    document.getElementById('statusCoords').textContent = `${selectedType === 'door' ? 'Porta' : 'Janela'} na parede ${WALL_NAMES[target.wall]} • ${target.pos.toFixed(2)} m`;
+    document.getElementById('statusCoords').textContent = `${selectedType === 'door' ? 'Porta' : 'Janela'} na parede ${WALL_NAMES[target.wall]} · ${br(target.pos)} m`;
     return true;
   }
   return false;
@@ -1117,7 +1194,7 @@ function renderLayersTree() {
   const treeContainer = document.getElementById('layersTreeRoot');
   treeContainer.innerHTML = '';
 
-  document.getElementById('treeStatsBadge').textContent = `${projectRooms.length} Cômodo${projectRooms.length > 1 ? 's' : ''}`;
+  document.getElementById('treeStatsBadge').textContent = `${projectRooms.length} cômodo${projectRooms.length > 1 ? "s" : ""}`;
 
   projectRooms.forEach((room) => {
     const roomState = getRoomTreeState(room.id);
@@ -1126,12 +1203,12 @@ function renderLayersTree() {
 
     // --- ROOM NODE ---
     const roomNode = document.createElement('div');
-    roomNode.className = `rounded-2xl overflow-hidden border transition ${
+    roomNode.className = `rounded-lg overflow-hidden border transition ${
       isActiveRoom ? 'border-purple-200 bg-purple-50/20' : 'border-slate-100 bg-white'
     }`;
 
     const roomHeader = document.createElement('div');
-    roomHeader.className = `flex items-center justify-between p-2.5 rounded-xl cursor-pointer transition ${
+    roomHeader.className = `flex items-center justify-between p-2.5 rounded-md cursor-pointer transition ${
       isRoomSelected 
         ? 'bg-purple-100 text-purple-900 font-bold' 
         : isActiveRoom
@@ -1146,7 +1223,7 @@ function renderLayersTree() {
         </button>
         <span class="${isActiveRoom ? 'text-purple-700' : 'text-slate-400'} shrink-0">${SVG_ICONS.room}</span>
         <span class="text-xs font-bold truncate ${isActiveRoom ? 'text-purple-950' : 'text-slate-700'}">${esc(room.name)}</span>
-        <span class="text-[10px] text-slate-400 font-mono">(${room.width.toFixed(1)}×${room.height.toFixed(1)}m)</span>
+        <span class="text-[10px] text-slate-400 font-mono">${br(room.width, 1)} × ${br(room.height, 1)} m</span>
       </div>
       <div class="flex items-center gap-1 shrink-0">
         ${isActiveRoom ? '<span class="text-[9px] bg-purple-700 text-white font-bold px-2 py-0.5 rounded-full">Ativo</span>' : ''}
@@ -1183,7 +1260,7 @@ function renderLayersTree() {
       // --- OPENINGS FOLDER ---
       const openingsCount = (room.door ? 1 : 0) + (room.windows ? room.windows.length : 0);
       const openingsNode = document.createElement('div');
-      openingsNode.className = 'rounded-xl';
+      openingsNode.className = 'rounded-md';
 
       const openingsHeader = document.createElement('div');
       openingsHeader.className = 'flex items-center justify-between p-1.5 rounded-lg hover:bg-slate-100/60 text-slate-700 cursor-pointer transition';
@@ -1242,7 +1319,7 @@ function renderLayersTree() {
             <div class="flex items-center gap-1.5 min-w-0">
               <span class="text-purple-600 shrink-0">${SVG_ICONS.door}</span>
               <span class="truncate">Porta de Entrada</span>
-              <span class="text-[10px] text-slate-400 font-mono">(${room.door.width || 0.8}m • ${room.door.wall})</span>
+              <span class="text-[10px] text-slate-400 font-mono">${br(room.door.width || 0.8)} m · parede ${WALL_NAMES[room.door.wall] || ''}</span>
             </div>
           `;
 
@@ -1272,7 +1349,7 @@ function renderLayersTree() {
               <div class="flex items-center gap-1.5 min-w-0">
                 <span class="text-sky-500 shrink-0">${SVG_ICONS.window}</span>
                 <span class="truncate">Janela ${index + 1}</span>
-                <span class="text-[10px] text-slate-400 font-mono">(${win.width || 1.2}m • ${esc(win.wall)})</span>
+                <span class="text-[10px] text-slate-400 font-mono">${br(win.width || 1.2)} m · parede ${WALL_NAMES[win.wall] || ''}</span>
               </div>
             `;
 
@@ -1297,7 +1374,7 @@ function renderLayersTree() {
 
       // --- FURNITURE FOLDER ---
       const furnitureNode = document.createElement('div');
-      furnitureNode.className = 'rounded-xl';
+      furnitureNode.className = 'rounded-md';
 
       const furnitureHeader = document.createElement('div');
       furnitureHeader.className = 'flex items-center justify-between p-1.5 rounded-lg hover:bg-slate-100/60 text-slate-700 cursor-pointer transition';
@@ -1361,7 +1438,7 @@ function renderLayersTree() {
               <div class="flex items-center gap-1.5 min-w-0 mr-1">
                 <span class="w-2.5 h-2.5 rounded-full shrink-0 ring-1 ring-slate-200" style="background-color: ${esc(it.color)}"></span>
                 <span class="truncate">${esc(it.name)}</span>
-                <span class="text-[10px] text-slate-400 font-mono shrink-0">${b.effW.toFixed(1)}×${b.effH.toFixed(1)}m</span>
+                <span class="text-[10px] text-slate-400 font-mono shrink-0">${br(b.effW)} × ${br(b.effH)}</span>
               </div>
               <div class="flex items-center gap-0.5 shrink-0">
                 <button class="btn-item-lock p-1 text-slate-400 hover:text-slate-700 rounded transition" title="${it.locked ? 'Desbloquear' : 'Travar'}">
@@ -1436,7 +1513,7 @@ function renderInspector() {
         <div class="flex items-center justify-between pb-1 border-b border-slate-200">
           <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
             <span class="w-3 h-3 rounded-full" style="background-color: ${esc(item.color)}"></span>
-            Editar Móvel
+            Móvel selecionado
           </span>
           <button id="btnDeleteSelectedFurn" class="text-rose-600 hover:text-rose-700 p-1 rounded-lg transition" title="Excluir Móvel">
             ${SVG_ICONS.trash}
@@ -1476,7 +1553,7 @@ function renderInspector() {
             <input type="color" id="editFurnColor" value="${esc(item.color)}" class="w-7 h-7 rounded-lg cursor-pointer border-0 p-0">
             <span class="text-[11px] text-slate-500 font-medium">Cor</span>
           </div>
-          <button id="btnRotateFurnInspector" class="bg-purple-50 hover:bg-purple-100 text-purple-700 font-bold text-xs px-3 py-1.5 rounded-xl transition flex items-center gap-1.5">
+          <button id="btnRotateFurnInspector" class="bg-purple-50 hover:bg-purple-100 text-purple-700 font-bold text-xs px-3 py-1.5 rounded-md transition flex items-center gap-1.5">
             ${SVG_ICONS.rotate}
             <span>Girar 90°</span>
           </button>
@@ -1824,16 +1901,17 @@ function renderRoomPills() {
   projectRooms.forEach((r) => {
     const isActive = (r.id === currentRoomId);
     const pill = document.createElement('button');
-    pill.className = `text-xs font-bold px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 shrink-0 active:scale-95 ${
-      isActive 
-        ? 'bg-white text-purple-900 shadow-md font-extrabold ring-1 ring-white/50' 
-        : 'text-purple-100 hover:bg-white/10'
+    pill.className = `text-xs px-3 py-1.5 rounded-md transition flex items-center gap-1.5 shrink-0 active:scale-95 ${
+      isActive
+        ? 'bg-white text-slate-900 font-semibold ring-1 ring-slate-300 shadow-sm'
+        : 'text-slate-600 font-medium hover:bg-white/70'
     }`;
+    pill.setAttribute('aria-pressed', String(isActive));
 
     pill.innerHTML = `
       <span>${SVG_ICONS.room}</span>
       <span>${esc(r.name)}</span>
-      <span class="text-[10px] ${isActive ? 'text-purple-700' : 'text-purple-300'} font-mono">(${r.width.toFixed(1)}×${r.height.toFixed(1)}m)</span>
+      <span class="text-[10px] ${isActive ? 'text-cobalt-600' : 'text-slate-400'} font-mono">${br(r.width, 1)} × ${br(r.height, 1)} m</span>
     `;
 
     pill.addEventListener('click', () => {
@@ -1855,8 +1933,8 @@ function renderRoomPills() {
 
 function updateTopSummary() {
   const room = getCurrentRoom();
-  const area = (room.width * room.height).toFixed(1);
-  document.getElementById('topRoomSummary').textContent = `${room.name} • ${room.width.toFixed(1)} × ${room.height.toFixed(1)} m (${area} m²) • ${room.items.length} móveis`;
+  const area = br(room.width * room.height, 1);
+  document.getElementById('topRoomSummary').textContent = `${room.name} · ${br(room.width)} × ${br(room.height)} m · ${area} m² · ${room.items.length} móveis`;
 }
 
 function updateUI() {
@@ -2029,7 +2107,7 @@ function renderPlanImage() {
   const prev = { selectedType, selectedId, hoverKey, scale, originX, originY };
   selectedType = null; selectedId = null; hoverKey = null;
 
-  const pxPerMeter = 160;
+  const pxPerMeter = 220;
   const margin = 90;
   const headerH = 70;
   const w = Math.round(room.width * pxPerMeter + margin * 2);
@@ -2042,13 +2120,13 @@ function renderPlanImage() {
 
   octx.fillStyle = '#ffffff';
   octx.fillRect(0, 0, w, h);
-  octx.fillStyle = '#0f172a';
-  octx.font = 'bold 26px Inter, sans-serif';
+  octx.fillStyle = '#1c2024';
+  octx.font = '600 26px "IBM Plex Sans", sans-serif';
   octx.textBaseline = 'top';
   octx.fillText(room.name, margin, 28);
   octx.fillStyle = '#64748b';
-  octx.font = '500 16px Inter, sans-serif';
-  octx.fillText(`${room.width.toFixed(2)} × ${room.height.toFixed(2)} m · ${(room.width * room.height).toFixed(1)} m² · ${room.items.filter(i => i.visible !== false).length} móveis`, margin, 62);
+  octx.font = '400 16px "IBM Plex Mono", monospace';
+  octx.fillText(`${br(room.width)} × ${br(room.height)} m · ${br(room.width * room.height, 1)} m² · ${room.items.filter(i => i.visible !== false).length} móveis`, margin, 62);
 
   scale = pxPerMeter;
   originX = margin;
@@ -2056,6 +2134,12 @@ function renderPlanImage() {
   ctx = octx;
   drawRoom();
   room.items.forEach(it => drawFurniture(it));
+  drawRoomDimensions(room);
+  octx.fillStyle = '#8a929c';
+  octx.font = '400 13px "IBM Plex Sans", sans-serif';
+  octx.textAlign = 'right';
+  octx.textBaseline = 'bottom';
+  octx.fillText('Feito no Esquadro · luanrocha55.github.io/planejador-de-comodos', w - margin, h - 24);
   ctx = realCtx;
 
   selectedType = prev.selectedType; selectedId = prev.selectedId; hoverKey = prev.hoverKey;
@@ -2225,6 +2309,9 @@ function render() {
     const sel = getSelectedItem();
     if (sel) drawFurniture(sel);
   }
+  drawRoomDimensions(room);
+  const selItem = getSelectedItem();
+  if (selItem && selItem.visible !== false && layers.furniture) drawSelectionDimensions(selItem);
 
   requestAnimationFrame(render);
 }
