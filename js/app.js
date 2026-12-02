@@ -1,3 +1,8 @@
+// Tamanhos de tela: celular só visualiza; tablet usa o painel como gaveta
+const PHONE = window.matchMedia('(max-width: 639px)');
+const NARROW = window.matchMedia('(max-width: 1023px)');
+const COARSE = window.matchMedia('(pointer: coarse)');
+
 /* Multi-Room Architecture Planner — lógica do app (canvas, cômodos, móveis, camadas e exportação). */
 
 const SVG_ICONS = {
@@ -381,7 +386,7 @@ function resizeCanvas() {
   canvas.style.width = w + 'px';
   canvas.style.height = h + 'px';
 
-  const padding = 70;
+  const padding = PHONE.matches ? 30 : 70;
   const availW = Math.max(10, w - padding * 2);
   const availH = Math.max(10, h - padding * 2);
 
@@ -839,6 +844,8 @@ function hitTestOpenings(worldPos) {
 const HANDLE_RADIUS_PX = 12;
 const OPENING_TOLERANCE_PX = 12;
 const DRAG_THRESHOLD_PX = 4;
+// Dedo é menos preciso que o mouse: alvos maiores e arraste só depois de um movimento claro
+let touchInput = false;
 
 function pxToWorld(px) { return px / scale; }
 
@@ -852,7 +859,7 @@ function hitTestResizeHandle(worldPos) {
   if (!item || item.locked || item.visible === false || !layers.furniture) return false;
   const b = getItemBounds(item);
   const dist = Math.hypot(worldPos.x - (item.x + b.effW), worldPos.y - (item.y + b.effH));
-  return dist <= pxToWorld(HANDLE_RADIUS_PX);
+  return dist <= pxToWorld(HANDLE_RADIUS_PX * (touchInput ? 2 : 1));
 }
 
 function pointInItem(worldPos, item) {
@@ -878,7 +885,7 @@ function hitTestFurniture(worldPos) {
 function hitTestOpenings(worldPos, { includeSwing = true } = {}) {
   if (!layers.openings) return null;
   const room = getCurrentRoom();
-  const tol = Math.max(pxToWorld(OPENING_TOLERANCE_PX), WALL_THICKNESS / 2 + 0.02);
+  const tol = Math.max(pxToWorld(OPENING_TOLERANCE_PX * (touchInput ? 1.6 : 1)), WALL_THICKNESS / 2 + 0.02);
 
   const segmentOf = (wall, pos, width) => {
     if (wall === 'bottom') return [pos, room.height, pos + width, room.height];
@@ -940,7 +947,9 @@ function screenPos(e) {
 }
 
 function onPointerDown(e) {
+  if (PHONE.matches) return; // no celular a planta é só para ver
   if (e.button !== undefined && e.button !== 0) return;
+  touchInput = e.pointerType === 'touch';
   const worldPos = getPointerWorldPos(e);
   pointerActive = true;
   pointerStartScreen = screenPos(e);
@@ -1039,7 +1048,7 @@ function onPointerMove(e) {
   // Só começa a arrastar o móvel depois de um pequeno deslocamento: clique simples não mexe nele
   if (dragArmed && !isDragging) {
     const sp = screenPos(e);
-    if (Math.hypot(sp.x - pointerStartScreen.x, sp.y - pointerStartScreen.y) >= DRAG_THRESHOLD_PX) {
+    if (Math.hypot(sp.x - pointerStartScreen.x, sp.y - pointerStartScreen.y) >= DRAG_THRESHOLD_PX * (touchInput ? 2 : 1)) {
       isDragging = true;
       dragArmed = false;
     }
@@ -2206,6 +2215,50 @@ document.getElementById('menuShareLink').addEventListener('click', async () => {
   }
 });
 
+// TELAS MENORES
+function setPanelOpen(open) {
+  document.body.classList.toggle('panel-open', open);
+  document.getElementById('panelScrim').hidden = !(open && NARROW.matches);
+  document.getElementById('btnTogglePanel').setAttribute('aria-expanded', String(open));
+  updateMeasuresButton();
+}
+// No tablet o painel fica fechado; com um móvel selecionado, um botão leva às medidas
+function updateMeasuresButton() {
+  const show = NARROW.matches && !PHONE.matches && !!getSelectedItem() && !document.body.classList.contains('panel-open');
+  document.getElementById('btnEditMeasures').classList.toggle('is-visible', show);
+}
+const renderInspectorBase = renderInspector;
+renderInspector = function () { renderInspectorBase(); updateMeasuresButton(); };
+
+document.getElementById('btnTogglePanel').addEventListener('click', () => setPanelOpen(!document.body.classList.contains('panel-open')));
+document.getElementById('btnClosePanel').addEventListener('click', () => setPanelOpen(false));
+document.getElementById('panelScrim').addEventListener('click', () => setPanelOpen(false));
+document.getElementById('btnEditMeasures').addEventListener('click', () => setPanelOpen(true));
+
+function applyScreenMode() {
+  // No celular o gesto de pinça amplia a planta; no resto, o toque arrasta os móveis
+  canvas.style.touchAction = PHONE.matches ? 'pinch-zoom' : 'none';
+  document.getElementById('canvasStatusText').textContent = COARSE.matches
+    ? 'Toque para selecionar e arraste o móvel.'
+    : 'Clique para selecionar e arraste. Setas movem o item selecionado.';
+  if (PHONE.matches) { selectedType = null; selectedId = null; }
+  setPanelOpen(false);
+  resizeCanvas();
+}
+[PHONE, NARROW, COARSE].forEach(mq => mq.addEventListener('change', applyScreenMode));
+
+document.getElementById('btnPhoneShare').addEventListener('click', async () => {
+  const url = `${location.origin}${location.pathname}#p=${encodeProject({ current: currentRoomId, rooms: cleanRooms(projectRooms) })}`;
+  try {
+    if (navigator.share) { await navigator.share({ title: 'Esquadro', text: 'Abrir no computador ou tablet', url }); return; }
+    await navigator.clipboard.writeText(url);
+    showToast('Link copiado. Abra no computador para editar.');
+  } catch (err) {
+    if (err && err.name === 'AbortError') return;
+    window.prompt('Copie o link:', url);
+  }
+});
+
 // ATALHOS DE TECLADO
 let nudgePending = false;
 window.addEventListener('keydown', (e) => {
@@ -2328,6 +2381,7 @@ window.onload = function () {
   renderInspector();
   updateTopSummary();
   checkCollisions();
+  applyScreenMode();
 
   // Observe container resize
   const observer = new ResizeObserver(() => {
